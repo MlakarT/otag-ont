@@ -12,7 +12,7 @@ a producer **feeds** a payoff, a permission **enables** an effect, a hate effect
 - Each edge was derived from a rule over the tags' cards and checked against two example cards (its witnesses).
 
 ## Feedback (beta)
-Don't see a connection that should be there, or see one that's wrong? [Report it here](https://docs.google.com/forms/d/e/1FAIpQLSdIkaHQMljQmqsZRWy-QpMuBhiP6fmEAGauEsfCu08v60NXKA/viewform?usp=publish-editor) or contact me on Discord: `https://discord.com/users/258951928581455883`
+Don't see a connection that should be there, or see one that's wrong? [Report it here](https://docs.google.com/forms/d/e/1FAIpQLSdIkaHQMljQmqsZRWy-QpMuBhiP6fmEAGauEsfCu08v60NXKA/viewform?usp=publish-editor) or [contact me on Discord](https://discord.com/users/258951928581455883)
 Reports are used as evidence for the rules that derive edges; nothing is added by hand.
 
 ## Data and credits
