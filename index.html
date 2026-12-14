@@ -131,7 +131,7 @@ const tl=(t,b)=>`<span class="tl" data-t="${esc(t)}">${b?"<b>"+esc(t)+"</b>":esc
 // footer of the public build: data/site.json is written by publish.py (absent locally, so nothing shows)
 function foot(S){if(S.title)document.title=S.title;const a=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:"",p=[];
   p.push(`${esc(S.title||"otag-ont")} · card data ${esc(S.dump||"?")} · build ${esc(S.version||"?")} ${a(S.changelog_url,"(changelog)")}`);
-  if(S.feedback_url||S.discord)p.push(`Don't see a connection that should be there? ${S.feedback_url?a(S.feedback_url,"Report it here"):""}${S.feedback_url&&S.discord?" or ":""}${S.discord?`contact me on Discord: <span>${esc(S.discord)}</span>`:""}`);
+  if(S.feedback_url||S.discord)p.push(`Don't see a connection that should be there? ${S.feedback_url?a(S.feedback_url,"Report it here"):""}${S.feedback_url&&S.discord?" or ":""}${S.discord?a(S.discord,"contact me on discord"):""}`);
   p.push(`<span title="Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and tags from Scryfall; not affiliated with Scryfall.">unofficial fan content · data: Scryfall ${a(S.repo_url,"· about")}</span>`);
   $("#foot").innerHTML=p.join("<br>")}
 function chips(a){return a.length?`<div class="chips">${a.map(x=>`<span class="chip" data-t="${esc(x)}">${esc(x)}</span>`).join("")}</div>`:`<div class="dim chips">none</div>`}
