@@ -4,7 +4,7 @@ An ontology of [Scryfall](https://scryfall.com)'s oracle tags with typed **syner
 Tags form a hierarchy (a card tagged `pridemate` is also `lifegain-matters`); edges say how two kinds of card interact:
 a producer **feeds** a payoff, a permission **enables** an effect, a hate effect **conflicts with** an engine, two tags **substitute for** each other.
 
-**Open the viewer:** https://GITHUB_USER.github.io/otag-ont/
+**Open the viewer:** https://MlakarT.github.io/otag-ont/
 
 ## Using it
 - Search a tag, alias or card. Focus a **tag** to see its parents, children, cards and synergy edges; focus a **card** to see every edge that holds for it, including the ones inherited from its tags' ancestors (faded, "via ...").
@@ -12,7 +12,7 @@ a producer **feeds** a payoff, a permission **enables** an effect, a hate effect
 - Each edge was derived from a rule over the tags' cards and checked against two example cards (its witnesses).
 
 ## Feedback (beta)
-Don't see a connection that should be there, or see one that's wrong? [Report it here](https://docs.google.com/forms/d/e/1FAIpQLSdIkaHQMljQmqsZRWy-QpMuBhiP6fmEAGauEsfCu08v60NXKA/viewform?usp=publish-editor) or contact me on Discord: `mlakar (user id:258951928581455883)`
+Don't see a connection that should be there, or see one that's wrong? [Report it here](https://docs.google.com/forms/d/e/1FAIpQLSdIkaHQMljQmqsZRWy-QpMuBhiP6fmEAGauEsfCu08v60NXKA/viewform?usp=publish-editor) or contact me on Discord: `https://discord.com/users/258951928581455883`
 Reports are used as evidence for the rules that derive edges; nothing is added by hand.
 
 ## Data and credits
