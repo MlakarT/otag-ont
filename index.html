@@ -9,9 +9,11 @@ body{background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans","Segoe
 #bar{position:absolute;z-index:5;top:12px;left:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 24px)}
 input[type=search]{width:260px;padding:7px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit}
 label{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;color:var(--dim);cursor:pointer;user-select:none}
-#edge{position:relative}#edgebtn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;color:var(--dim);font:inherit;cursor:pointer}#edgebtn:hover,#edge.open #edgebtn{border-color:var(--tag);color:var(--ink)}
-#edgepanel{display:none;position:absolute;top:100%;left:0;margin-top:4px;min-width:230px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:8}#edge.open #edgepanel{display:block}
-#edgepanel label{display:block;border:0;padding:4px 6px;border-radius:4px;white-space:nowrap}#edgepanel label:hover{background:var(--line)}#edgepanel .sep{height:1px;background:var(--line);margin:4px 0}#edgepanel .acts{padding:2px 6px;font-size:12px;color:var(--dim)}#edgepanel .acts a{cursor:pointer;text-decoration:underline;margin-right:10px}
+#opt{position:relative}#optbtn,.tb{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 9px;color:var(--dim);font:inherit;cursor:pointer}#optbtn:hover,#opt.open #optbtn,.tb:hover{border-color:var(--tag);color:var(--ink)}
+#optpanel{display:none;position:absolute;top:100%;left:0;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:8;grid-template-columns:auto auto;gap:0 16px;align-items:start;max-height:calc(100vh - 70px);overflow:auto}#opt.open #optpanel{display:grid}
+#optpanel label{display:block;border:0;padding:4px 6px;border-radius:4px;white-space:nowrap}#optpanel label:hover{background:var(--line)}#optpanel .sep{height:1px;background:var(--line);margin:4px 0}#optpanel .acts{padding:2px 6px;font-size:12px;color:var(--dim)}#optpanel .acts a{cursor:pointer;text-decoration:underline;margin-right:10px}
+#optpanel .hd{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:10px 6px 2px}#optpanel .col>.hd:first-child{padding-top:2px}
+@media(max-width:760px){#optpanel{grid-template-columns:auto}}
 #sug{position:absolute;top:42px;left:0;width:300px;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;display:none}
 #sug div{padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}#sug div:hover,#sug .on{background:var(--line)}
 #side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:16px}
@@ -24,10 +26,20 @@ h3{margin:14px 0 4px;font-size:13px;color:var(--dim);font-weight:600}
 </style></head><body>
 <main id="stage"><div id="cy"></div><div id="bar">
 <div style="position:relative"><input id="q" type="search" placeholder="search tag, alias or card…" autocomplete="off"><div id="sug"></div></div>
-<label title="non-mechanical tags: card names, errata, cycles, printing trivia (list: data/fluff.json)"><input type="checkbox" id="cyc"> fluff tags</label>
-<label><input type="checkbox" id="syn" checked> synergy edges</label>
-<span id="edge"><button type="button" id="edgebtn">edge types ▾</button><div id="edgepanel"><label title="edges that hold for almost every card (e.g. mana): they can drown the graph"><input type="checkbox" id="ubi" checked> ubiquitous</label><div class="sep"></div><div id="relf"></div><div class="acts" id="relacts"></div></div></span>
-<label><input type="checkbox" id="crd" checked> cards</label><label id="unhide" style="display:none;cursor:pointer;text-decoration:underline"></label></div><div id="foot"></div></main>
+<span id="opt"><button type="button" id="optbtn">view ▾</button><div id="optpanel">
+ <div class="col"><div class="hd">show</div>
+  <label title="non-mechanical tags: card names, errata, cycles, printing trivia (list: data/fluff.json)"><input type="checkbox" id="cyc"> fluff tags</label>
+  <label><input type="checkbox" id="syn" checked> synergy edges</label>
+  <label><input type="checkbox" id="crd" checked> cards</label>
+  <div class="hd">layout</div><div id="lays"></div>
+  <div class="hd">on focus</div>
+  <label title="start each tag or card at a zoom where labels are readable, centred on it (the whole graph if it fits)"><input type="radio" name="zm" value="centre"> readable zoom, centred</label>
+  <label><input type="radio" name="zm" value="fit"> fit the whole graph</label></div>
+ <div class="col"><div class="hd">edge types</div>
+  <label title="edges that hold for almost every card (e.g. mana): they can drown the graph"><input type="checkbox" id="ubi" checked> ubiquitous</label><div class="sep"></div><div id="relf"></div><div class="acts" id="relacts"></div></div>
+</div></span>
+<button type="button" class="tb" id="fitbtn" title="fit the whole graph (F)">⤢ fit</button><button type="button" class="tb" id="ctrbtn" title="back to the focus at readable zoom (C)">⌖ focus</button>
+<label id="unhide" style="display:none;cursor:pointer;text-decoration:underline"></label></div><div id="foot"></div></main>
 <aside id="side"><p class="dim">Pick a tag to see its neighbourhood.</p></aside>
 <img id="pv" alt=""><script src="vendor/cytoscape.min.js"></script><script src="vendor/dagre.min.js"></script><script src="vendor/cytoscape-dagre.js"></script>
 <script>
@@ -37,14 +49,19 @@ let N={}, TG, CARDS=null, SYN=[], cy, cur=null, curC=null, BYC={}, CI={}, HID=ne
 const REL={feeds:{ls:"dashed"},needs:{c:"#e07b39",ls:"dashed"},enables:{c:"#4c8bf5",ls:"solid"},"payoff-for":{c:"#a06bd6",ls:"solid"},"produces-resource-for":{c:"#d19a2a",ls:"dashed"},"substitutes-for":{c:"#8aa0b6",ls:"dotted",sym:"none"},"conflicts-with":{c:"#d6409f",ls:"dotted",sym:"tee"}};
 const relColor=r=>(REL[r]&&REL[r].c)||css("--syn"), RELOFF=new Set(), relNames=()=>[...new Set(SYN.map(s=>s.rel))].sort();
 function relUi(){const rs=relNames(),el=$("#relf");if(!el)return;
-  const lab=()=>{const on=rs.filter(r=>!RELOFF.has(r)).length+($("#ubi").checked?1:0),all=rs.length+1;$("#edgebtn").textContent=`edge types${on<all?` (${on}/${all})`:""} ▾`};
+  const lab=optLab;
   el.innerHTML=rs.length<2?"":rs.map(r=>`<label title="show ${esc(r)} edges"><input type="checkbox" data-rel="${esc(r)}" ${RELOFF.has(r)?"":"checked"}><span style="color:${relColor(r)}">■</span> ${esc(r)}</label>`).join("");
   $("#relacts").innerHTML=rs.length<2?"":'<a data-a="all">all</a><a data-a="none">none</a>';
   el.querySelectorAll("input").forEach(i=>i.onchange=()=>{i.checked?RELOFF.delete(i.dataset.rel):RELOFF.add(i.dataset.rel);lab();redraw()});
   $("#relacts").querySelectorAll("a").forEach(a=>a.onclick=()=>{a.dataset.a==="all"?RELOFF.clear():rs.forEach(r=>RELOFF.add(r));relUi();redraw()});
-  window.relLab=lab;lab()}
-$("#edgebtn").onclick=e=>{e.stopPropagation();$("#edge").classList.toggle("open")};
-document.addEventListener("click",e=>{if(!e.target.closest("#edge"))$("#edge").classList.remove("open")});
+  lab()}
+// one "view" menu: show toggles, layout, zoom on focus, edge types. The button names whatever is switched away from the default.
+function optLab(){const rs=relNames(),on=rs.filter(r=>!RELOFF.has(r)).length+($("#ubi").checked?1:0),all=rs.length+1,b=[];
+  if(!$("#syn").checked)b.push("no synergy");else if(on<all)b.push(`edges ${on}/${all}`);
+  if(!$("#crd").checked)b.push("no cards");if($("#cyc").checked)b.push("fluff");
+  $("#optbtn").textContent=`view${b.length?" · "+b.join(" · "):""} ▾`}
+$("#optbtn").onclick=e=>{e.stopPropagation();$("#opt").classList.toggle("open")};
+document.addEventListener("click",e=>{if(!e.target.closest("#opt"))$("#opt").classList.remove("open")});
 const relLeg=()=>{const rs=relNames();return rs.length<2?"dashed red: synergy (src → dst; edges of an ancestor tag hold for this tag too)":"synergy, colour = relation (src → dst; edges of an ancestor tag hold for this tag too): "+rs.map(r=>`<span style="color:${relColor(r)}">■ ${esc(r)}</span>`).join(" ")+(rs.includes("substitutes-for")||rs.includes("conflicts-with")?" · no arrowheads / bars at both ends: symmetric":"")};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -79,7 +96,9 @@ async function j(u,opt,must){try{const r=await fetch(u,{cache:"no-store"});if(r.
     if(n.selected()&&cy.$("node:selected").length===1&&!(oe.metaKey||oe.shiftKey||oe.ctrlKey))show(d.id)});
   addEventListener("keydown",e=>{
     if(/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName))return;
-    if(e.key==="Escape")cy.$(":selected").unselect();
+    if(e.key==="Escape"){cy.$(":selected").unselect();$("#opt").classList.remove("open")}
+    else if((e.key==="f"||e.key==="F")&&!(e.metaKey||e.ctrlKey||e.altKey))cy.fit(undefined,40);
+    else if((e.key==="c"||e.key==="C")&&!(e.metaKey||e.ctrlKey||e.altKey))frame(focusId(),true);
     else if(e.key==="Delete"||e.key==="Backspace"){
       const sel=cy.$("node:selected").filter(n=>n.id()!==cur&&N[n.id()]);
       if(!sel.length)return;e.preventDefault();
@@ -87,8 +106,82 @@ async function j(u,opt,must){try{const r=await fetch(u,{cache:"no-store"});if(r.
     }});
   $("#unhide").onclick=()=>{HID.clear();hideUi();redraw()};
   ["mouseover","mousemove"].forEach(ev=>cy.on(ev,"node.card",e=>preview(e.target.data("card"),e.originalEvent)));cy.on("mouseout","node.card",()=>unpv());
+  viewUi();optLab();$("#fitbtn").onclick=()=>cy.fit(undefined,40);$("#ctrbtn").onclick=()=>frame(focusId(),true);
   route();addEventListener("hashchange",route);
 })();
+// ---- layouts (view menu). They only place what show()/showCard() drew; nothing here decides which tags, cards or edges appear.
+//  tree   dagre top-down (the original)
+//  wrap   dagre, then any row wider than the screen is broken into several rows
+//  lanes  the focus's hierarchy in the middle (dagre, wrapped); synergy partners in side columns: tags that point INTO the hierarchy
+//         (feeders, enablers, ...) on the left, tags it points to and symmetric relations on the right; a partner's context
+//         parents one column further out, level with their children
+//  rings  concentric rings by graph distance from the focus
+//  force  dagre, then relaxed by a force layout (organic, compact)
+const LAYS={lanes:"lanes: in ← focus → out",tree:"tree",wrap:"tree, wide rows wrapped",rings:"rings around the focus",force:"force (relaxed tree)"};
+let LAY="lanes",ZM="centre";
+try{const l=localStorage.getItem("otag-layout");if(LAYS[l])LAY=l;if(localStorage.getItem("otag-zoom")==="fit")ZM="fit"}catch(e){}
+const DAG={name:"dagre",rankDir:"TB",nodeSep:18,rankSep:55,animate:false},READZ=.95,GAP=14,ROWGAP=26;
+const isSyn=e=>e.hasClass("synergy"),focusId=()=>curC!=null?"card:"+curC:cur,wrapW=()=>Math.max(700,(cy.width()-60)/READZ);
+function viewUi(){
+  $("#lays").innerHTML=Object.entries(LAYS).map(([k,v])=>`<label><input type="radio" name="lay" value="${k}" ${k===LAY?"checked":""}> ${esc(v)}</label>`).join("");
+  $("#lays").querySelectorAll("input").forEach(i=>i.onchange=()=>{LAY=i.value;try{localStorage.setItem("otag-layout",LAY)}catch(e){}redraw()});
+  document.querySelectorAll("input[name=zm]").forEach(i=>{i.checked=i.value===ZM;i.onchange=()=>{ZM=i.value;try{localStorage.setItem("otag-zoom",ZM)}catch(e){}frame(focusId())}})}
+// rows = nodes sharing a y (dagre puts a rank on one line). A row wider than W is cut into rows of at most W, rows below move down.
+function wrapRows(nodes,W){const rows=new Map();
+  nodes.forEach(n=>{const y=Math.round(n.position("y"));if(!rows.has(y))rows.set(y,[]);rows.get(y).push(n)});
+  let shift=0;
+  for(const y of [...rows.keys()].sort((a,b)=>a-b)){
+    const r=rows.get(y).sort((a,b)=>a.position("x")-b.position("x")),ch=[[]];let w=0;
+    for(const n of r){const nw=n.outerWidth()+GAP;if(w+nw>W&&ch[ch.length-1].length){ch.push([]);w=0}ch[ch.length-1].push(n);w+=nw}
+    if(ch.length===1){if(shift)r.forEach(n=>n.position("y",y+shift));continue}
+    const L=r[0],R=r[r.length-1],cx=(L.position("x")-L.outerWidth()/2+R.position("x")+R.outerWidth()/2)/2,rh=Math.max(...r.map(n=>n.outerHeight()))+ROWGAP;
+    ch.forEach((c,i)=>{let x=cx-(c.reduce((s,n)=>s+n.outerWidth()+GAP,0)-GAP)/2;for(const n of c){n.position({x:x+n.outerWidth()/2,y:y+shift+i*rh});x+=n.outerWidth()+GAP}});
+    shift+=(ch.length-1)*rh}}
+function lanes(F){
+  const hier=(n,dir)=>(dir<0?n.incomers("edge"):n.outgoers("edge")).filter(e=>!isSyn(e)).connectedNodes().filter(m=>m.id()!==n.id());
+  const H=new Set([F]);for(const dir of [-1,1])for(const st=[F];st.length;)hier(cy.$id(st.pop()),dir).forEach(m=>{
+    const k=m.id();if(!H.has(k)){H.add(k);st.push(k)}});
+  // side of each partner: votes from its synergy edges into the hierarchy (-1 left = it points in, +1 right)
+  const vote=new Map(),relOf=new Map(),v=(x,d,r)=>{vote.set(x,(vote.get(x)||0)+d);if(!relOf.has(x))relOf.set(x,r)};
+  cy.edges(".synergy").forEach(e=>{const s=e.source().id(),t=e.target().id(),r=e.data("rel")||"",sym=REL[r]&&REL[r].sym;
+    if(H.has(t)&&!H.has(s))v(s,sym?1:-1,r);else if(H.has(s)&&!H.has(t))v(t,1,r)});
+  const side=new Map([...vote].map(([k,n])=>[k,n<0?-1:1])),ctx=new Map();   // ctx: context node -> its partner children
+  for(let pass=0;pass<3;pass++)cy.nodes().forEach(n=>{const k=n.id();if(H.has(k)||side.has(k))return;
+    const kids=n.outgoers("edge").targets().filter(m=>side.has(m.id())&&!ctx.has(m.id()));if(!kids.length)return;
+    ctx.set(k,kids);side.set(k,kids.reduce((s,m)=>s+side.get(m.id()),0)<0?-1:1)});
+  cy.nodes().forEach(n=>{if(!H.has(n.id())&&!side.has(n.id()))side.set(n.id(),1)});   // anything left: right, with the partners
+  const hc=cy.nodes().filter(n=>H.has(n.id()));hc.union(hc.edgesWith(hc)).layout(DAG).run();wrapRows(hc,Math.max(600,cy.width()*.55/READZ));
+  const bb=hc.boundingBox(),fy=cy.$id(F).position("y"),ROWS=16;
+  for(const d of [-1,1]){
+    // order: relation, then partners sharing a context parent together (so their parent's lines stay short), then name
+    const grp=n=>{for(const [k,ks] of ctx)if(ks.some(m=>m.id()===n.id()))return k;return n.id()},key=n=>[relOf.get(n.id())||"",grp(n),n.data("label")+""];
+    const ps=cy.nodes().filter(n=>side.get(n.id())===d&&!ctx.has(n.id())).sort((a,b)=>{const x=key(a),y=key(b);return x[0].localeCompare(y[0])||x[1].localeCompare(y[1])||x[2].localeCompare(y[2])});
+    let edge=d<0?bb.x1-70:bb.x2+70;   // inner edge of the next column
+    for(let i=0;i<ps.length;i+=ROWS){const col=ps.slice(i,i+ROWS),cw=Math.max(...col.map(n=>n.outerWidth())),rh=Math.max(...col.map(n=>n.outerHeight()))+12;
+      col.forEach((n,j)=>n.position({x:edge+d*n.outerWidth()/2,y:fy+(j-(col.length-1)/2)*rh}));edge+=d*(cw+40)}
+    // context parents: one column further out, each level with the mean of its children, pushed apart where they overlap
+    const cs=cy.nodes().filter(n=>side.get(n.id())===d&&ctx.has(n.id())).map(n=>{const ys=ctx.get(n.id()).map(m=>m.position("y"));return [n,ys.reduce((a,b)=>a+b,0)/ys.length]}).sort((a,b)=>a[1]-b[1]);
+    if(!cs.length)continue;const cw=Math.max(...cs.map(([n])=>n.outerWidth())),pos=[];let prev=-Infinity;edge+=d*20;
+    for(const [n,t] of cs){const h=n.outerHeight()+10,y=Math.max(t,prev+h);pos.push(y);prev=y}
+    const off=cs.reduce((s,[,t],i)=>s+pos[i]-t,0)/cs.length;
+    cs.forEach(([n],i)=>n.position({x:edge+d*n.outerWidth()/2,y:pos[i]-off}))}}
+function rings(F){const dist=new Map([[F,0]]),q=[F];
+  while(q.length){const u=q.shift();cy.$id(u).neighborhood("node").forEach(n=>{if(!dist.has(n.id())){dist.set(n.id(),dist.get(u)+1);q.push(n.id())}})}
+  const mx=Math.max(...dist.values());
+  cy.layout({name:"concentric",concentric:n=>mx-(dist.get(n.id())??mx),levelWidth:()=>1,minNodeSpacing:10,avoidOverlap:true,startAngle:1.5*Math.PI,animate:false}).run()}
+function force(){cy.layout(DAG).run();
+  cy.layout({name:"cose",animate:false,randomize:false,nodeDimensionsIncludeLabels:true,idealEdgeLength:e=>isSyn(e)?120:60,edgeElasticity:e=>isSyn(e)?160:60,nodeRepulsion:()=>9000,nodeOverlap:20,gravity:.5,numIter:1500,componentSpacing:60}).run()}
+function doLayout(F){
+  try{({lanes:()=>lanes(F),wrap:()=>{cy.layout(DAG).run();wrapRows(cy.nodes(),wrapW())},rings:()=>rings(F),force,tree:()=>cy.layout(DAG).run()}[LAY])()}
+  catch(err){console.warn(`layout "${LAY}" failed; drawn as a tree instead`,err);cy.layout(DAG).run()}
+  frame(F)}
+// start view: "fit" fits everything; "centre" shows the whole graph if it fits at a readable zoom, else the focus at that zoom.
+// force=true (⌖ button, C key) always goes to the focus.
+function frame(F,force){if(!cy||!cy.nodes().length)return;const f=cy.$id(F);
+  if(ZM==="fit"&&!force)return cy.fit(undefined,40);
+  const bb=cy.elements().boundingBox(),fz=Math.min((cy.width()-80)/bb.w,(cy.height()-80)/bb.h);
+  if(fz>=READZ&&!force){cy.zoom(Math.min(fz,1.3));cy.center()}else{cy.zoom(READZ);if(f.nonempty())cy.center(f)}}
+// ---- end layouts
 function hideUi(){const u=$("#unhide");u.style.display=HID.size?"":"none";u.textContent=`show ${HID.size} hidden`}
 let FL=null;const isCycle=id=>FL?FL.has(id):id.startsWith("cycle-");   // fluff: from data/fluff.json (audit_coverage.py --write-fluff); without it, cycle-* as before
 const ancAll=id=>{const out=new Set(),st=[id];while(st.length)for(const p of N[st.pop()].parents)if(!out.has(p)){out.add(p);st.push(p)}return out};
@@ -125,7 +218,7 @@ function show(id){
   if(hidFor!==id){HID.clear();hidFor=id;hideUi()}
   const vis=els.filter(x=>x.data.source?!(HID.has(x.data.source)||HID.has(x.data.target)):!HID.has(x.data.id));
   cy.elements().remove();cy.add(vis);
-  cy.layout({name:"dagre",rankDir:"TB",nodeSep:18,rankSep:55,animate:false}).run();cy.fit(undefined,40);
+  doLayout(id);
   panel(id,kids);
 }
 const tl=(t,b)=>`<span class="tl" data-t="${esc(t)}">${b?"<b>"+esc(t)+"</b>":esc(t)}</span>`;
@@ -201,7 +294,7 @@ function cards(id){
     +(seen.size>100?`<div class="dim card">+${seen.size-100} more</div>`:"")+(CARDS?"":'<div class="dim card">card names: run build_graph.py with --cards oracle-cards.json</div>');
 }
 document.addEventListener("click",e=>{const k=e.target.closest(".nm");if(k)showCard(+k.dataset.c);const t=e.target.closest(".chip,.tl");if(t&&N[t.dataset.t])show(t.dataset.t);if(!e.target.closest("#sug,#q"))$("#sug").style.display="none"});
-$("#cyc").onchange=()=>{try{localStorage.setItem("otag-fluff",$("#cyc").checked?"1":"0")}catch(e){}redraw();if(q.value.trim())q.oninput()};$("#syn").onchange=()=>redraw();$("#ubi").onchange=()=>{window.relLab&&window.relLab();redraw()};$("#crd").onchange=()=>redraw();
+$("#cyc").onchange=()=>{optLab();try{localStorage.setItem("otag-fluff",$("#cyc").checked?"1":"0")}catch(e){}redraw();if(q.value.trim())q.oninput()};$("#syn").onchange=()=>{optLab();redraw()};$("#ubi").onchange=()=>{optLab();redraw()};$("#crd").onchange=()=>{optLab();redraw()};
 const q=$("#q"),sug=$("#sug");
 const fold=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 let CN=null; // folded card names, built on first use
@@ -263,7 +356,7 @@ function showCard(c){
     for(const x of [s.src,s.dst])add(x,"far");
     els.push({data:{id:"syn:"+s.src+"|"+s.rel+"|"+s.dst,source:s.src,target:s.dst,rel:s.rel},classes:"synergy rel-"+s.rel.replace(/[^\w-]/g,"")+(s.inh?" syninh":"")})}
   cy.elements().remove();cy.add(els);
-  cy.layout({name:"dagre",rankDir:"TB",nodeSep:18,rankSep:55,animate:false}).run();cy.fit(undefined,40);
+  doLayout("card:"+c);
   $("#side").innerHTML=`<h1>${esc(cname(c))} ${pips(m&&m[2])}</h1><div class="dim">${m?esc(m[1]):""}</div>
   <a class="dim" href="${esc(sfu(c))}" target="_blank" rel="noopener">open on Scryfall</a>
   ${m&&m[4]?`<img src="${esc(m[4])}" alt="" style="width:100%;max-width:300px;border-radius:10px;margin:10px 0;display:block">`:""}
