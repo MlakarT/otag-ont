@@ -1,0 +1,10 @@
+# Changelog
+
+One entry per data update (newest first). Version = build date.
+
+## 2026.12.14 — card data 2026-12-02
+
+First public beta: 11 synergy profiles, card view with inherited edges, fluff toggle.
+
+- tags 4,609 · cards 36,575 · synergy edges 2,394 · rule anchors 524
+- by source: agent (llm) 452 · bf-events 155 · combat-events 367 · cross-profile 186 · damage-events 67 · perm-events 85 · res-events 283 · stack-events 157 · stats-events 96 · tap-events 154 · target-events 22 · turn-events 10 · zone-flow 360

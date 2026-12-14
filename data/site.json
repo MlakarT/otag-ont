@@ -1,0 +1,38 @@
+{
+ "title": "Otag-ont: Scryfall Oracle Tag Ontology",
+ "version": "2026.12.14",
+ "built": "2026-12-14",
+ "dump": "2026-12-02",
+ "repo_url": "https://github.com/GITHUB_USER/otag-ont",
+ "changelog_url": "https://github.com/GITHUB_USER/otag-ont/blob/main/CHANGELOG.md",
+ "feedback_url": "https://docs.google.com/forms/d/e/1FAIpQLSdIkaHQMljQmqsZRWy-QpMuBhiP6fmEAGauEsfCu08v60NXKA/viewform?usp=publish-editor",
+ "discord": "mlakar (user id:258951928581455883)",
+ "stats": {
+  "tags": 4609,
+  "cards": 36575,
+  "edges": 2394,
+  "anchors": 524,
+  "by_source": {
+   "agent (llm)": 452,
+   "bf-events": 155,
+   "combat-events": 367,
+   "cross-profile": 186,
+   "damage-events": 67,
+   "perm-events": 85,
+   "res-events": 283,
+   "stack-events": 157,
+   "stats-events": 96,
+   "tap-events": 154,
+   "target-events": 22,
+   "turn-events": 10,
+   "zone-flow": 360
+  },
+  "by_relation": {
+   "conflicts-with": 565,
+   "enables": 117,
+   "feeds": 1259,
+   "produces-resource-for": 302,
+   "substitutes-for": 151
+  }
+ }
+}
