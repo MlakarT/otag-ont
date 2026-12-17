@@ -40,10 +40,30 @@ h3{margin:14px 0 4px;font-size:13px;color:var(--dim);font-weight:600}
  #acts{bottom:calc(16px + env(safe-area-inset-bottom))}
  input[type=search]{font-size:16px}   /* below 16px iOS Safari zooms the page on focus */
 }
+/* landing page: shown when the URL has no #tag or #card:...; the graph and the side panel are hidden, the search box moves to the centre */
+#landing{display:none;position:absolute;inset:0;z-index:4;background:var(--bg);overflow:auto;padding:84px 20px 96px}
+body.landing #landing{display:block}body.landing{grid-template-columns:1fr}
+body.landing #side,body.landing #sidebtn,body.landing .brk,body.landing #homebtn,body.landing #fitbtn,body.landing #ctrbtn,body.landing #rstbtn,body.landing #unhide,body.landing #acts{display:none!important}
+.lwrap{max-width:820px;margin:0 auto;text-align:center}
+#landing .ltitle{font:600 38px/1.15 "IBM Plex Mono",ui-monospace,monospace;margin:5vh 0 2px;word-break:normal}#landing .lsubt{font-size:17px;margin:0 0 10px}
+.lsub{color:var(--dim);margin:0 auto 24px;max-width:560px}
+#lsearch{display:flex;justify-content:center}#landing #qw{width:min(580px,100%)}#landing #q{width:100%;font-size:17px;padding:12px 16px;border-radius:10px}
+#landing #sug{top:100%;margin-top:4px;width:100%;max-height:50vh;text-align:left;z-index:6}
+.lor{margin:30px 0 12px;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+#lpicks{display:grid;grid-template-columns:1fr 1fr 230px;gap:12px;text-align:left;align-items:start}
+.pick{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:7px}.pick:hover{border-color:var(--tag)}
+.pick .pn{font:600 16px "IBM Plex Mono",ui-monospace,monospace;color:var(--tag)}.pick.pc .pn{font:600 15px inherit;color:var(--ink)}.pick.pc:hover{border-color:var(--card)}
+.pick p{margin:0;font-size:13px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.pick small{color:var(--dim)}
+.pick img.full{width:100%;border-radius:9px;display:block}
+.lstats{color:var(--dim);font-size:12px;margin-top:8px}
+#buildbtn{font:600 15px "IBM Plex Sans","Segoe UI",system-ui,sans-serif;padding:12px 24px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--sel);cursor:pointer}#buildbtn:hover{background:var(--line)}
+#buildnote{margin-top:10px;font-size:13px}
+@media(max-width:760px){#landing{padding:64px 14px 110px}#landing .ltitle{font-size:28px;margin-top:2vh}#lpicks{grid-template-columns:1fr 1fr}.pick.pc{grid-column:1/-1;flex-direction:row;align-items:center}.pick.pc img.full{width:120px;flex:none}
+ body.landing #foot{display:block;bottom:calc(8px + env(safe-area-inset-bottom))}}
 #foot{position:absolute;left:10px;bottom:8px;right:10px;z-index:5;font-size:11px;color:var(--dim);pointer-events:none}#foot a,#foot span{pointer-events:auto;color:var(--dim)}#foot a:hover{color:var(--ink)}.pip{height:14px;width:14px;vertical-align:-2px;margin-left:1px}h1 .pip{height:17px;width:17px;vertical-align:-1px}.tl{cursor:pointer}.tl:hover{color:var(--tag);text-decoration:underline}.vs{color:var(--sel)}.se{border-left:3px solid var(--line);padding-left:7px;margin:3px 0}.legend{margin-top:16px;color:var(--dim);font-size:12px}
 </style></head><body>
 <main id="stage"><div id="cy"></div><div id="bar">
-<button type="button" class="tb" id="back" title="previous tag or card (browser back)" disabled>‹</button><button type="button" class="tb" id="fwd" title="next tag or card (browser forward)" disabled>›</button>
+<button type="button" class="tb" id="homebtn" title="start page">⌂</button><button type="button" class="tb" id="back" title="previous tag or card (browser back)" disabled>‹</button><button type="button" class="tb" id="fwd" title="next tag or card (browser forward)" disabled>›</button>
 <div id="qw" style="position:relative"><input id="q" type="search" placeholder="search tag, alias or card…" autocomplete="off"><div id="sug"></div></div>
 <button type="button" class="tb" id="sidebtn" title="details of the focus">☰<span class="tx"> details</span></button><span class="brk"></span>
 <span id="opt"><button type="button" id="optbtn">view ▾</button><div id="optpanel">
@@ -59,8 +79,17 @@ h3{margin:14px 0 4px;font-size:13px;color:var(--dim);font-weight:600}
   <label title="edges that hold for almost every card (e.g. mana): they can drown the graph"><input type="checkbox" id="ubi" checked> ubiquitous</label><div class="sep"></div><div id="relf"></div><div class="acts" id="relacts"></div></div>
 </div></span>
 <button type="button" class="tb" id="fitbtn" title="fit the whole graph (F)">⤢<span class="tx"> fit</span></button><button type="button" class="tb" id="ctrbtn" title="back to the focus at readable zoom (C)">⌖<span class="tx"> focus</span></button><button type="button" class="tb" id="rstbtn" title="lay this view out again; hidden tags stay hidden (R)">↺<span class="tx"> reset</span></button>
-<label id="unhide" style="display:none;cursor:pointer;text-decoration:underline"></label></div><div id="foot"></div><div id="acts"></div></main>
+<label id="unhide" style="display:none;cursor:pointer;text-decoration:underline"></label></div><div id="foot"></div><div id="acts"></div>
+<section id="landing"><div class="lwrap">
+ <h1 class="ltitle" id="ltitle">otag-ont</h1><div class="lsubt dim" id="lsubt">Scryfall Oracle Tag Ontology</div>
+ <p class="lsub">Scryfall's oracle tags as a graph, with typed synergy edges: which kinds of cards feed, enable and pay off each other.</p>
+ <div id="lsearch"></div><div class="lstats" id="lstats"></div>
+ <div class="lor">or start from</div><div id="lpicks"></div>
+ <div class="lor">or</div>
+ <button type="button" id="buildbtn">enter builder mode</button><div id="buildnote" class="dim" hidden>Builder mode is coming soon: import a decklist and see the synergies between your cards.</div>
+</div></section></main>
 <div id="scrim"></div><aside id="side"><button type="button" id="sideclose">close ✕</button><div id="sidebody"><p class="dim">Pick a tag to see its neighbourhood.</p></div><div id="sidefoot"></div></aside>
+<script>if(!location.hash||location.hash==="#"){document.body.classList.add("landing");document.getElementById("lsearch").appendChild(document.getElementById("qw"))}</script>
 <img id="pv" alt=""><script src="vendor/cytoscape.min.js"></script><script src="vendor/dagre.min.js"></script><script src="vendor/cytoscape-dagre.js"></script>
 <script>
 const $=s=>document.querySelector(s), MAXKIDS=40, UP=3, MAXCARDS=1, MAXSYN=40;
@@ -118,6 +147,7 @@ async function j(u,opt,must){try{const r=await fetch(u,{cache:"no-store"});if(r.
     if(/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName))return;
     if(e.key==="/"&&!(e.metaKey||e.ctrlKey||e.altKey)){e.preventDefault();q.focus();q.select();return}
     if(e.key==="Escape"){cy.$(":selected").unselect();$("#opt").classList.remove("open")}
+    else if(atHome())return;
     else if((e.key==="f"||e.key==="F")&&!(e.metaKey||e.ctrlKey||e.altKey))cy.fit(undefined,40);
     else if((e.key==="c"||e.key==="C")&&!(e.metaKey||e.ctrlKey||e.altKey))frame(focusId(),true);
     else if((e.key==="r"||e.key==="R")&&!(e.metaKey||e.ctrlKey||e.altKey))doLayout(focusId());
@@ -131,6 +161,7 @@ async function j(u,opt,must){try{const r=await fetch(u,{cache:"no-store"});if(r.
   viewUi();optLab();$("#fitbtn").onclick=()=>cy.fit(undefined,40);$("#ctrbtn").onclick=()=>frame(focusId(),true);
   mobileUi();
   $("#rstbtn").onclick=()=>doLayout(focusId());addEventListener("pagehide",snap);
+  $("#homebtn").onclick=home;$("#buildbtn").onclick=()=>{$("#buildnote").hidden=!$("#buildnote").hidden};
   $("#back").onclick=()=>history.back();$("#fwd").onclick=()=>history.forward();
   route();addEventListener("popstate",route);addEventListener("hashchange",route);
 })();
@@ -196,7 +227,7 @@ function rings(F){const dist=new Map([[F,0]]),q=[F];
   cy.layout({name:"concentric",concentric:n=>mx-(dist.get(n.id())??mx),levelWidth:()=>1,minNodeSpacing:10,avoidOverlap:true,startAngle:1.5*Math.PI,animate:false}).run()}
 function force(){cy.layout(DAG).run();
   cy.layout({name:"cose",animate:false,randomize:false,nodeDimensionsIncludeLabels:true,idealEdgeLength:e=>isSyn(e)?120:60,edgeElasticity:e=>isSyn(e)?160:60,nodeRepulsion:()=>9000,nodeOverlap:20,gravity:.5,numIter:1500,componentSpacing:60}).run()}
-function doLayout(F){
+function doLayout(F){if(!F||atHome())return;
   try{({lanes:()=>lanes(F),wrap:()=>{cy.layout(DAG).run();wrapRows(cy.nodes(),wrapW())},rings:()=>rings(F),force,tree:()=>cy.layout(DAG).run()}[LAY])()}
   catch(err){console.warn(`layout "${LAY}" failed; drawn as a tree instead`,err);cy.layout(DAG).run()}
   frame(F);
@@ -227,6 +258,23 @@ function acts(){const a=$("#acts"),sel=cy.$("node:selected").filter(n=>N[n.id()]
   a.classList.add("on");
   a.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=b.dataset.a;
     if(k==="focus")show(sel[0].id());else if(k==="hide"){hid.forEach(n=>HID.add(n.id()));hid.remove();hideUi()}else cy.$(":selected").unselect();acts()})}
+// ---- landing page (no hash in the URL). Fixed picks, by tag id and card name; a missing one is left out.
+const PICKS={tags:["draw","sacrifice-outlet"],card:"Sol Ring"};let SITE=null;
+let HOME=false;const atHome=()=>HOME;   // the body class can be set early (inline script below the page) for no flash while data loads
+function setHome(on){if(HOME===on)return;HOME=on;document.body.classList.toggle("landing",on);side(false);
+  if(on){$("#lsearch").appendChild($("#qw"));cy.elements().remove();$("#sidebody").innerHTML="";HID.clear();hidFor=null;hideUi();$("#acts").classList.remove("on")}
+  else $("#bar").insertBefore($("#qw"),$("#sidebtn"));
+  sug.style.display="none";cy.resize()}
+function home(){cur=null;curC=null;unpv();nav("");setHome(true);renderHome();if(!TOUCH())setTimeout(()=>q.focus(),0)}
+function renderHome(){
+  const t=(SITE&&SITE.title)||"otag-ont: Scryfall Oracle Tag Ontology",i=t.indexOf(":");
+  $("#ltitle").textContent=i>0?t.slice(0,i):t;$("#lsubt").textContent=i>0?t.slice(i+1).trim():"";
+  $("#lstats").textContent=`${Object.keys(N).length.toLocaleString()} tags · ${TG.cards.length.toLocaleString()} cards · ${SYN.length.toLocaleString()} synergy edges`+(SITE&&SITE.dump?` · card data ${SITE.dump}`:"");
+  const tags=PICKS.tags.filter(id=>N[id]).map(id=>{const n=N[id];return`<div class="pick" data-t="${esc(id)}"><span class="pn">${esc(n.label)}</span><p>${esc(n.desc)||'<span class="dim">no description</span>'}</p><small>tag · ${(n.nc||0).toLocaleString()} cards · ${synFor(id).length} synergy edges</small></div>`});
+  let card="";if(CARDS){const e=Object.entries(CARDS).find(([,m])=>m[0]===PICKS.card);
+    if(e){const [c,m]=e;card=`<div class="pick pc" data-c="${c}">${m[4]?`<img class="full" src="${esc(m[4])}" alt="${esc(m[0])}">`:""}<div><span class="pn">${esc(m[0])}</span> ${pips(m[2])}<br><small>card · ${esc(m[1])}</small></div></div>`}}
+  $("#lpicks").innerHTML=tags.join("")+card;
+  $("#lpicks").querySelectorAll(".pick").forEach(d=>d.onclick=()=>d.dataset.c!=null?showCard(+d.dataset.c):show(d.dataset.t))}
 function hideUi(){const u=$("#unhide");u.style.display=HID.size?"":"none";u.textContent=`show ${HID.size} hidden`}
 let FL=null;const isCycle=id=>FL?FL.has(id):id.startsWith("cycle-");   // fluff: from data/fluff.json (audit_coverage.py --write-fluff); without it, cycle-* as before
 const ancAll=id=>{const out=new Set(),st=[id];while(st.length)for(const p of N[st.pop()].parents)if(!out.has(p)){out.add(p);st.push(p)}return out};
@@ -234,7 +282,7 @@ const ancAll=id=>{const out=new Set(),st=[id];while(st.length)for(const p of N[s
 function synFor(id){const A=ancAll(id);A.add(id);return SYN.filter(s=>N[s.src]&&N[s.dst]&&(A.has(s.src)||A.has(s.dst))).map(s=>({...s,via:[s.src,s.dst].filter(x=>x!==id&&A.has(x))}))}
 const synShown=id=>synFor(id).filter(s=>($("#ubi").checked||s.tier!=="ubiquitous")&&!RELOFF.has(s.rel));
 function show(id){
-  cur=id;curC=null;nav("#"+encodeURIComponent(id));const n=N[id],inc=$("#cyc").checked;
+  setHome(false);cur=id;curC=null;nav("#"+encodeURIComponent(id));const n=N[id],inc=$("#cyc").checked;
   const els=[],seen=new Set();
   const add=x=>{if(!seen.has(x))return seen.add(x),els.push({data:{id:x,label:N[x].label},classes:x===id?"focus":""}),true};
   const eseen=new Set(),edge=(s,t,cls,rel)=>{const k=s+">"+t+(rel?"|"+rel:"");if(!eseen.has(k)){eseen.add(k);els.push({data:{id:k,source:s,target:t,rel},classes:cls})}};
@@ -268,7 +316,7 @@ function show(id){
 }
 const tl=(t,b)=>`<span class="tl" data-t="${esc(t)}">${b?"<b>"+esc(t)+"</b>":esc(t)}</span>`;
 // footer of the public build: data/site.json is written by publish.py (absent locally, so nothing shows)
-function foot(S){if(S.title)document.title=S.title;const a=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:"",p=[];
+function foot(S){SITE=S;if(S.title)document.title=S.title;const a=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:"",p=[];
   p.push(`${esc(S.title||"otag-ont")} · card data ${esc(S.dump||"?")} · build ${esc(S.version||"?")} ${a(S.changelog_url,"(changelog)")}`);
   if(S.feedback_url||S.discord)p.push(`Don't see a connection that should be there? ${S.feedback_url?a(S.feedback_url,"Report it here"):""}${S.feedback_url&&S.discord?" or ":""}${S.discord?a(S.discord,"contact me on discord"):""}`);
   p.push(`<span title="Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and tags from Scryfall; not affiliated with Scryfall.">unofficial fan content · data: Scryfall ${a(S.repo_url,"· about")}</span>`);
@@ -392,17 +440,17 @@ function snap(){if(!cy||VIEWH==null||!cy.nodes().length)return;const pos={};
   for(const k of [...SNAP.keys()].sort((a,b)=>a-b).slice(0,Math.max(0,SNAP.size-60)))SNAP.delete(k);
   try{sessionStorage.setItem("otag-snap",JSON.stringify([...SNAP]))}catch(e){}}
 const dropAfter=i=>{for(const k of [...SNAP.keys()])if(k>i)SNAP.delete(k)};   // entries past i are gone from the browser's trail
-function nav(h){
-  if(ROUTING||location.hash===h)history.replaceState({i:HI},"",h);else{snap();dropAfter(HI);HI++;TOP=HI;history.pushState({i:HI},"",h)}
+function nav(h){const url=h||location.pathname+location.search;   // h "" = the landing page
+  if(ROUTING||location.hash===h)history.replaceState({i:HI},"",url);else{snap();dropAfter(HI);HI++;TOP=HI;history.pushState({i:HI},"",url)}
   VIEWH=h;
   try{sessionStorage.setItem("otag-top",TOP)}catch(e){}navUi()}
 function navUi(){$("#back").disabled=HI<=0;$("#fwd").disabled=HI>=TOP}
 function route(){const st=history.state,h=decodeURIComponent(location.hash.slice(1));
   if(st&&st.i!=null){if(st.i!==HI)snap();RESTORE=SNAP.get(st.i)||null;HI=st.i}
-  else if(cur!=null||curC!=null){snap();dropAfter(HI);HI++;TOP=HI;RESTORE=null}   // no state: a hash typed into the address bar
+  else if(VIEWH!=null){snap();dropAfter(HI);HI++;TOP=HI;RESTORE=null}   // no state: a hash typed into the address bar
   const isCard=h.startsWith("card:")&&CI[h.slice(5)]!=null;
-  if(isCard?curC===CI[h.slice(5)]:(N[h]&&cur===h&&curC==null)){RESTORE=null;if(!st)history.replaceState({i:HI},"",location.hash);return navUi()}   // already there (popstate and hashchange both fire)
-  ROUTING=true;try{if(isCard){$("#crd").checked=true;optLab();showCard(CI[h.slice(5)])}else show(N[h]?h:N["sacrifice-outlet"]?"sacrifice-outlet":Object.keys(N)[0])}finally{ROUTING=false}}
+  if(isCard?curC===CI[h.slice(5)]:N[h]?cur===h&&curC==null:atHome()&&VIEWH===""){RESTORE=null;if(!st)history.replaceState({i:HI},"",location.hash);return navUi()}   // already there (popstate and hashchange both fire)
+  ROUTING=true;try{if(isCard){$("#crd").checked=true;optLab();showCard(CI[h.slice(5)])}else if(N[h])show(h);else home()}finally{ROUTING=false}}
 function preview(c,e){const m=CARDS&&CARDS[c];if(!m||!m[4]||!e||TOUCH())return;   // no hover on touch screens: the card view shows the image
   if(pv.dataset.c!=c){pv.src=m[4];pv.dataset.c=c}pv.style.display="block";
   const x=e.clientX,y=e.clientY;pv.style.left=(x+274>innerWidth?x-266:x+16)+"px";pv.style.top=Math.max(8,Math.min(y-170,innerHeight-360))+"px"}
@@ -424,7 +472,7 @@ function synRow(s){const c=relColor(s.rel),side=new Set(s.side);
   return`<div class="se" style="border-left-color:${c}">${tl(s.src,side.has(s.src))} <span style="color:${c}">${esc(s.rel)}</span> ${tl(s.dst,side.has(s.dst))}${s.inh&&s.from.length?` <span class="dim">· via ${s.from.map(d=>tl(d)).join(", ")}</span>`:""}</div>`}
 // card view: the card as the minimal element, with the full up-closure of its tags
 function showCard(c){
-  curC=c;unpv();nav("#card:"+TG.cards[c]);
+  setHome(false);curC=c;unpv();nav("#card:"+TG.cards[c]);
   const inc=$("#cyc").checked,els=[],seen=new Set(),m=CARDS&&CARDS[c],ok=t=>inc||!isCycle(t),q=[];
   els.push(cardEl(c,"focus"));
   const add=(t,cls)=>{if(seen.has(t))return false;seen.add(t);els.push({data:{id:t,label:N[t].label},classes:cls});return true};
