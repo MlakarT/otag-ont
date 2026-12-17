@@ -31,6 +31,12 @@ body.build{grid-template-columns:1fr 340px}body.build.detailopen{grid-template-c
 .dhead{display:flex;justify-content:flex-end;gap:6px;position:sticky;top:0;z-index:2}#ddeck{display:none;margin-right:auto}
 .dbtns{display:flex;gap:6px;margin:10px 0 6px}.dbtns button,#imp button{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:6px 12px;cursor:pointer}.dbtns button:hover,#imp button:hover{border-color:var(--tag)}#imp button.pri{border-color:var(--sel)}
 .drow{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;padding:3px 4px;border-radius:4px;cursor:pointer}.drow:hover{background:var(--line)}.drow.on{background:var(--line);box-shadow:inset 3px 0 var(--sel)}.drow.off .dn{color:var(--dim)}
+.drow{grid-template-columns:24px 1fr auto auto}.dpm{visibility:hidden;white-space:nowrap}.drow:hover .dpm{visibility:visible}
+.dpm button{background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--ink);font-size:12px;line-height:1;font-family:inherit;width:20px;height:20px;padding:0;margin-left:2px;cursor:pointer}.dpm button:hover{border-color:var(--tag)}
+@media(hover:none){.dpm{visibility:visible}.dpm button{width:28px;height:26px}}
+.drow.flash{animation:flash 1.4s ease}@keyframes flash{0%,40%{background:color-mix(in srgb,var(--sel) 35%,transparent)}100%{background:transparent}}
+label.tick{display:inline;border:0;background:none;padding:0;margin-left:8px;font-weight:400;font-size:12px;color:var(--dim)}
+#sug .sx{text-decoration:underline;cursor:pointer}#sug .sx:hover{color:var(--ink)}
 .dq{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}.dn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dp{white-space:nowrap}
 .warn{border:1px solid var(--sel);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:13px}.warn ul{margin:6px 0;padding-left:18px;max-height:180px;overflow:auto;font:12px "IBM Plex Mono",ui-monospace,monospace}.warn a{cursor:pointer;text-decoration:underline;color:var(--dim)}
 .bc{cursor:pointer;text-decoration:underline dotted}.bc:hover{color:var(--card)}.vias{font-size:11px}.lk{cursor:pointer;text-decoration:underline}
@@ -166,6 +172,8 @@ async function j(u,opt,must){try{const r=await fetch(u,{cache:"no-store"});if(r.
     ...Object.entries(REL).filter(([k,v])=>v.c||v.sym).map(([k,v])=>({selector:"edge.rel-"+k,style:{"line-color":relColor(k),"target-arrow-color":relColor(k),"source-arrow-color":relColor(k),color:relColor(k),"line-style":v.ls,...(v.sym==="none"?{"target-arrow-shape":"none"}:v.sym==="tee"?{"target-arrow-shape":"tee","source-arrow-shape":"tee"}:{})}})),
     {selector:"node.far",style:{"border-style":"dashed"}},
     {selector:"edge.syninh",style:{opacity:.45}},
+    {selector:"node.colhd",style:{label:"data(label)","background-opacity":0,"border-width":0,color:css("--dim"),"font-size":13,"font-weight":600,"font-family":"IBM Plex Sans,Segoe UI,sans-serif","text-transform":"uppercase",width:"label",height:"label",padding:2,events:"no"}},
+    {selector:"node.sb",style:{"border-width":2,"border-style":"dashed","border-color":css("--dim")}},
     {selector:".faded",style:{opacity:.13}},{selector:"edge.faded",style:{opacity:.05}},
     {selector:"node:selected",style:{"underlay-color":css("--sel"),"underlay-opacity":.35,"underlay-padding":6,"border-color":css("--sel"),"border-width":3}}]});
   cy.on("tap","node",e=>{const n=e.target,d=n.data();
@@ -314,8 +322,9 @@ function renderHome(){
 // and dst among b's (edges hold for all descendants), a != b. One drawn edge per card pair and relation; w = how many tag edges
 // support it. Symmetric relations are drawn once per pair. The deck is kept by card name in localStorage ("otag-deck").
 const BLAYS={force:"clusters (force)",columns:"columns by type"},MAXBE=1500,BPOS=new Map();
-let BUILD=false,BSEL=null,BE={list:[],cut:0},BLAY="force",DECK={rows:[],miss:[]},DECKLOADED=false,NI=null,IMPOK=false;
-try{const l=localStorage.getItem("otag-blayout");if(BLAYS[l])BLAY=l}catch(e){}
+let BUILD=false,BSEL=null,BE={list:[],cut:0},BLAY="force",DECK={rows:[],miss:[]},DECKLOADED=false,NI=null,IMPOK=false,HOV=null,FLASH=null;
+const SHOWSEC={side:false,maybe:false};   // sideboard / maybeboard drawn in the graph too (ticks in the deck list)
+try{const l=localStorage.getItem("otag-blayout");if(BLAYS[l])BLAY=l;Object.assign(SHOWSEC,JSON.parse(localStorage.getItem("otag-bsec")||"{}"))}catch(e){}
 const CATS=["Creature","Planeswalker","Battle","Instant","Sorcery","Artifact","Enchantment","Land","Other"],
   CATN={Creature:"Creatures",Planeswalker:"Planeswalkers",Battle:"Battles",Instant:"Instants",Sorcery:"Sorceries",Artifact:"Artifacts",Enchantment:"Enchantments",Land:"Lands",Other:"Other"},
   SECS={commander:"commander",commanders:"commander",companion:"companion",deck:"main",main:"main",mainboard:"main","main deck":"main",sideboard:"side",side:"side",maybeboard:"maybe",maybe:"maybe",considering:"maybe"},
@@ -334,7 +343,8 @@ function nameIdx(){if(NI)return NI;NI=new Map();const E=Object.entries(CARDS||{}
 const lookup=name=>{const I=nameIdx();let c=I.get(nkey(name));if(c==null&&/^A-/.test(name))c=I.get(nkey(name.slice(2)));return c};
 // decklist text -> rows {c,q,s}; lines that match no card go to miss (as typed)
 function parseDeck(text){const acc=new Map(),miss=[];let sec="main";
-  for(const raw of String(text).split(/\r?\n/)){let l=raw.trim();if(!l)continue;
+  const L=String(text).split(/\r?\n/);
+  for(let i=0;i<L.length;i++){const raw=L[i];let l=raw.trim();if(!l)continue;
     const hd=l.replace(/^\/\/\s*/,"").replace(/\s*\(\d+\)\s*$/,"").replace(/:\s*$/,"").trim().toLowerCase();
     if(SECS[hd]){sec=SECS[hd];continue}
     if(/^(\/\/|#)/.test(l)||/^(creatures?|instants?|sorcery|sorceries|artifacts?|enchantments?|lands?|planeswalkers?|battles?|other|about|name .*)\s*(\(\d+\))?:?$/i.test(l))continue;
@@ -344,7 +354,9 @@ function parseDeck(text){const acc=new Map(),miss=[];let sec="main";
     const m=l.match(/^(\d+)\s*x?\s+(.+)$/i);let q=1,name=l;if(m){q=+m[1];name=m[2]}
     name=name.replace(/\^[^^]*\^/g," ").replace(/\[[^\]]*\]/g," ").replace(/\*[A-Za-z]+\*/g," ").replace(/\s#\S.*$/,"")
       .replace(/\s\([A-Za-z0-9]{2,6}\)(\s+[\w★†-]+)?\s*$/,"").trim();   // (SET) and collector number
-    const c=lookup(name);if(c==null){miss.push(raw.trim());continue}
+    const c=lookup(name);
+    if(c==null){const nx=L.slice(i+1).find(x=>x.trim());if(!m&&nx&&/^\s*(SB:\s*)?\d+\s*x?\s+\S/i.test(nx))continue;   // a category heading ("Draw", "Ramp")
+      miss.push(raw.trim());continue}
     const k=s+"|"+c;acc.set(k,(acc.get(k)||0)+q)}
   return {rows:[...acc].map(([k,q])=>({s:k.split("|")[0],c:+k.split("|")[1],q})),miss}}
 function deckText(){const out=[];
@@ -355,7 +367,15 @@ function saveDeck(){try{localStorage.setItem("otag-deck",JSON.stringify({rows:DE
 function loadDeck(){DECKLOADED=true;if(!CARDS)return;
   try{const d=JSON.parse(localStorage.getItem("otag-deck")||"null");if(!d)return;const rows=[],miss=[...(d.miss||[])];
     for(const r of d.rows||[]){const c=lookup(r.n);c==null?miss.push(r.q+" "+r.n):rows.push({c,q:r.q,s:r.s})}DECK={rows,miss}}catch(e){}}
-const graphCards=()=>[...new Set(DECK.rows.filter(r=>GRAPHSEC.has(r.s)).map(r=>r.c))];
+const drawnSecs=()=>new Set([...GRAPHSEC,...Object.keys(SHOWSEC).filter(k=>SHOWSEC[k])]);
+const graphCards=()=>{const S=drawnSecs();return [...new Set(DECK.rows.filter(r=>S.has(r.s)).map(r=>r.c))]};
+const isMainC=c=>DECK.rows.some(r=>r.c===c&&GRAPHSEC.has(r.s));
+// column of a drawn card: its type for the deck itself; sideboard-/maybeboard-only cards get their own column
+const colOf=c=>isMainC(c)?cat(c):SHOWSEC.side&&DECK.rows.some(r=>r.c===c&&r.s==="side")?"Sideboard":"Maybeboard",COLS=[...CATS,"Sideboard","Maybeboard"];
+function addCard(c,s){const r=DECK.rows.find(r=>r.c===c&&r.s===s);r?r.q++:DECK.rows.push({c,q:1,s});FLASH=c;saveDeck();drawBuild(false);
+  const el=document.querySelector(`#sidebody .drow[data-c="${c}"][data-s="${s}"]`);if(el)el.scrollIntoView({block:"nearest"})}
+function adjust(c,s,d){const r=DECK.rows.find(r=>r.c===c&&r.s===s);if(!r){if(d>0)addCard(c,s);return}
+  r.q+=d;if(r.q<=0)DECK.rows.splice(DECK.rows.indexOf(r),1);saveDeck();if(BSEL===c&&!DECK.rows.some(r=>r.c===c))BSEL=null;drawBuild(false)}
 function deckEdges(cards,ok){const by=new Map();   // tag -> deck cards whose tags (or their ancestors) include it
   for(const c of cards){const S=new Set();for(const [t] of BYC[c]||[])if(N[t]&&ok(t)){S.add(t);for(const a of ancAll(t))if(ok(a))S.add(a)}
     for(const t of S){if(!by.has(t))by.set(t,[]);by.get(t).push(c)}}
@@ -376,26 +396,39 @@ const bRemember=()=>cy.nodes(".deck").forEach(n=>{const p=n.position();BPOS.set(
 function drawBuild(relayout){if(!cy)return;bRemember();
   const cs=graphCards(),ok=t=>$("#cyc").checked||!isCycle(t);
   BE=$("#syn").checked?deckEdges(cs,ok):{list:[],cut:0};
-  const els=cs.map(c=>cardEl(c,"deck"));
+  const els=cs.map(c=>cardEl(c,isMainC(c)?"deck":"deck sb"));
   for(const e of BE.list)els.push({data:{id:"be:"+e.a+"|"+e.rel+"|"+e.b,source:"card:"+e.a,target:"card:"+e.b,rel:e.rel,w:Math.min(e.via.length,6)},classes:"bedge rel-"+e.rel.replace(/[^\w-]/g,"")});
   if(restoring()){HID=new Set(RESTORE.hid);hidFor="#build";hideUi()}else if(hidFor!=="#build"){HID.clear();hidFor="#build";hideUi()}
   cy.elements().remove();cy.add(els.filter(x=>x.data.source?!(HID.has(x.data.source)||HID.has(x.data.target)):!HID.has(x.data.id)));
-  const known=cy.nodes().length&&cy.nodes().every(n=>BPOS.has(n.id()));
-  if(!relayout&&known&&!restoring())cy.nodes().forEach(n=>n.position(BPOS.get(n.id())));else buildLayout();
+  // cards that already have a place keep it; new ones go next to their partners (force) or the columns are redone (columns)
+  const ns=cy.nodes(".deck"),have=ns.filter(n=>BPOS.has(n.id()));
+  if(relayout||restoring()||!have.length)buildLayout();
+  else{have.forEach(n=>n.position(BPOS.get(n.id())));const fresh=ns.not(have);
+    if(fresh.length&&BLAY==="columns")bColumns();else if(fresh.length)placeNew(fresh,have);
+    if(BLAY==="columns")colHeads();bRemember()}
   renderDeck();bpick(BSEL!=null&&DECK.rows.some(r=>r.c===BSEL)?BSEL:null)}
-function buildLayout(){if(!BUILD)return;const ns=cy.nodes();if(!ns.length){RESTORE=null;return}
+function buildLayout(){if(!BUILD)return;cy.remove(".colhd");const ns=cy.nodes(".deck");if(!ns.length){RESTORE=null;return}
   try{BLAY==="columns"?bColumns():bForce()}catch(err){console.warn("builder layout failed; grid instead",err);ns.layout({name:"grid",animate:false}).run()}
   cy.fit(undefined,40);if(cy.zoom()>1.2){cy.zoom(1.2);cy.center()}
   applyRestore();bRemember()}
 const byCat=ns=>ns.sort((a,b)=>CATS.indexOf(cat(a.data("card")))-CATS.indexOf(cat(b.data("card")))||cname(a.data("card")).localeCompare(cname(b.data("card"))));
 // rows of nodes from (x0,y0), wrapping at width W
 function placeGrid(ns,x0,y0,W){let x=x0,y=y0;for(const n of ns){const w=n.outerWidth();if(x>x0&&x+w>x0+W){x=x0;y+=50}n.position({x:x+w/2,y});x+=w+16}}
-function bForce(){const con=cy.nodes().filter(n=>n.degree(false)>0),iso=cy.nodes().not(con);let bb={x1:0,y2:-70,w:0};
+function placeNew(fresh,have){const bb=have.boundingBox();let x=bb.x1;
+  fresh.forEach(n=>{const nb=n.neighborhood(".deck").filter(m=>have.has(m));
+    if(nb.length){const p=nb.toArray().reduce((a,m)=>({x:a.x+m.position("x")/nb.length,y:a.y+m.position("y")/nb.length}),{x:0,y:0});n.position({x:p.x+(Math.random()-.5)*80,y:p.y+70})}
+    else{n.position({x:x+n.outerWidth()/2,y:bb.y2+70});x+=n.outerWidth()+16}})}
+function colHeads(){cy.remove(".colhd");const g=new Map();
+  cy.nodes(".deck").forEach(n=>{const k=colOf(n.data("card"));if(!g.has(k))g.set(k,[]);g.get(k).push(n)});
+  for(const [k,ns] of g){const h=cy.add({data:{id:"hd:"+k,label:CATN[k]||k},classes:"colhd",selectable:false,grabbable:false});
+    const x1=Math.min(...ns.map(n=>n.boundingBox().x1)),y1=Math.min(...ns.map(n=>n.boundingBox().y1));h.position({x:x1+h.outerWidth()/2,y:y1-24})}}
+function bForce(){const all=cy.nodes(".deck"),con=all.filter(n=>n.degree(false)>0),iso=all.not(con);let bb={x1:0,y2:-70,w:0};
   if(con.length){con.union(con.connectedEdges()).layout({name:"cose",animate:false,randomize:true,fit:false,nodeDimensionsIncludeLabels:true,idealEdgeLength:()=>120,edgeElasticity:()=>100,nodeRepulsion:()=>16000,nodeOverlap:30,gravity:.8,numIter:1200,componentSpacing:70}).run();bb=con.boundingBox()}
   placeGrid(byCat(iso.toArray()),con.length?bb.x1:0,bb.y2+70,Math.max(bb.w,900))}   // cards with no synergy in this deck: a block underneath
 function bColumns(){let x=0;
-  for(const k of CATS){const col=byCat(cy.nodes().filter(n=>cat(n.data("card"))===k).toArray());if(!col.length)continue;
-    const w=Math.max(...col.map(n=>n.outerWidth()));col.forEach((n,i)=>n.position({x:x+n.outerWidth()/2,y:i*46}));x+=w+70}}
+  for(const k of COLS){const col=byCat(cy.nodes(".deck").filter(n=>colOf(n.data("card"))===k).toArray());if(!col.length)continue;
+    const w=Math.max(...col.map(n=>n.outerWidth()));col.forEach((n,i)=>n.position({x:x+n.outerWidth()/2,y:i*46}));x+=w+(k==="Land"||k==="Other"?110:70)}
+  colHeads()}
 // pick a card (graph tap, list click): highlight it and its partners, open the detail panel; null closes it
 function bpick(c,center){BSEL=c;if(!cy)return;cy.elements().removeClass("faded");const b=document.body,was=b.classList.contains("detailopen");
   if(c==null){cy.$(":selected").unselect();b.classList.remove("detailopen");if(was)cy.resize();markRows();return}
@@ -409,13 +442,13 @@ function renderDeck(){if(!BUILD)return;const rows=DECK.rows,drawn=new Set(graphC
   let h=`<h1>deck</h1><div class="dim">${main} cards${n("side")?` · sideboard ${n("side")}`:""}${n("maybe")?` · maybeboard ${n("maybe")}`:""} · ${BE.list.length} synergy links${BE.cut?` (${BE.cut} more not drawn: turn off ubiquitous or some edge types)`:""}${hidN?` · ${hidN} hidden`:""}</div>
   <div class="dbtns"><button type="button" id="dimp">import list</button>${rows.length?'<button type="button" id="dclr">clear</button>':""}</div>`;
   if(DECK.miss.length)h+=`<div class="warn"><b>${DECK.miss.length} line${DECK.miss.length>1?"s":""} not found</b> in the card data, left out:<ul>${DECK.miss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><a id="dmissx">dismiss</a></div>`;
-  if(!rows.length)h+='<p class="dim">No deck yet. Import a decklist to see its cards and the synergies between them.</p>';
-  const row=r=>`<div class="drow${drawn.has(r.c)?"":" off"}" data-c="${r.c}"><span class="dq">${r.q}</span><span class="dn">${esc(cname(r.c))}</span><span class="dp">${pips(frontCost(r.c))}</span></div>`,
-    grp=(t,rs)=>`<h3>${esc(t)} (${rs.reduce((a,r)=>a+r.q,0)})</h3>`+rs.sort((a,b)=>cname(a.c).localeCompare(cname(b.c))).map(row).join("");
+  if(!rows.length)h+='<p class="dim">No deck yet. Import a decklist, or search for a card above and press Enter to add it.</p>';
+  const ds=drawnSecs(),row=r=>`<div class="drow${ds.has(r.s)?"":" off"}${r.c===FLASH?" flash":""}" data-c="${r.c}" data-s="${r.s}"><span class="dq">${r.q}</span><span class="dn">${esc(cname(r.c))}</span><span class="dp">${pips(frontCost(r.c))}</span><span class="dpm"><button type="button" data-d="-1" title="remove one (⌥2)">−</button><button type="button" data-d="1" title="add one (⌥1)">+</button></span></div>`,
+    grp=(t,rs,sec)=>`<h3>${esc(t)} (${rs.reduce((a,r)=>a+r.q,0)})${sec?` <label class="tick" title="draw these cards in the graph too"><input type="checkbox" data-sec="${sec}" ${SHOWSEC[sec]?"checked":""}> show in graph</label>`:""}</h3>`+rs.sort((a,b)=>cname(a.c).localeCompare(cname(b.c))).map(row).join("");
   for(const s of ["commander","companion","main","side","maybe"]){const rs=rows.filter(r=>r.s===s);if(!rs.length)continue;
-    if(s==="main")for(const k of CATS){const g=rs.filter(r=>cat(r.c)===k);if(g.length)h+=grp(CATN[k],g)}else h+=grp(SECN[s],rs)}
-  h+=`<div class="legend">${TOUCH()?"tap":"click"} a card (here or in the graph) for its tags and its synergies with the rest of the deck · lines: synergy between two cards (colour = relation, thicker = more tag edges behind it) · ${TOUCH()?"“hide” in the bar":"Del/⌫"} hides a card from the graph · grey names: sideboard / maybeboard, not drawn</div>`;
-  $("#sidebody").innerHTML=h;markRows()}
+    if(s==="main")for(const k of CATS){const g=rs.filter(r=>cat(r.c)===k);if(g.length)h+=grp(CATN[k],g)}else h+=grp(SECN[s],rs,SHOWSEC[s]!=null?s:null)}
+  h+=`<div class="legend">${TOUCH()?"tap":"click"} a card (here or in the graph) for its tags and its synergies with the rest of the deck · lines: synergy between two cards (colour = relation, thicker = more tag edges behind it) · dashed: sideboard / maybeboard card · ${TOUCH()?"− / + on a row":"⌥1 / ⌥2 over a row (or − / +)"} add or remove a copy · ${TOUCH()?"“hide” in the bar":"Del/⌫ in the graph"} only hides a card · search a card and press Enter to add it</div>`;
+  $("#sidebody").innerHTML=h;FLASH=null;markRows()}
 function renderDetail(c){const m=CARDS&&CARDS[c],ok=t=>$("#cyc").checked||!isCycle(t),me=`<b>${esc(cname(c))}</b>`;
   const direct=(BYC[c]||[]).filter(([t])=>ok(t)).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
   const mine=BE.list.filter(e=>e.a===c||e.b===c).map(e=>({...e,o:e.a===c?e.b:e.a})).sort((x,y)=>x.rel.localeCompare(y.rel)||cname(x.o).localeCompare(cname(y.o)));
@@ -440,11 +473,19 @@ function builderUi(){
       $("#impw").innerHTML=`<div class="warn"><b>${P.miss.length} line${P.miss.length>1?"s":""} not found</b> in the card data. Fix ${P.miss.length>1?"them":"it"} above, or import without ${P.miss.length>1?"them":"it"}:<ul>${P.miss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
       $("#impgo").textContent="import without "+(P.miss.length>1?"them":"it");return}
     DECK={rows:P.rows,miss:P.miss};saveDeck();BPOS.clear();HID.clear();BSEL=null;$("#imp").close();drawBuild(true)};
-  $("#sidebody").addEventListener("click",e=>{if(!BUILD)return;const r=e.target.closest(".drow");if(r)return bpick(+r.dataset.c,true);
+  $("#sidebody").addEventListener("click",e=>{if(!BUILD)return;const b=e.target.closest("[data-d]"),r=e.target.closest(".drow");
+    if(b&&r)return adjust(+r.dataset.c,r.dataset.s,+b.dataset.d);if(r)return bpick(+r.dataset.c,true);
     const id=e.target.id;if(id==="dimp")openImp();
     else if(id==="dmissx"){DECK.miss=[];saveDeck();renderDeck()}
     else if(id==="dclr"){const b=e.target;if(b.dataset.sure){DECK={rows:[],miss:[]};saveDeck();BPOS.clear();HID.clear();BSEL=null;drawBuild(true)}
       else{b.dataset.sure="1";b.textContent="click again to clear";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="clear"}},3000)}}});
+  $("#sidebody").addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.sec;if(!BUILD||!k)return;
+    SHOWSEC[k]=e.target.checked;try{localStorage.setItem("otag-bsec",JSON.stringify(SHOWSEC))}catch(x){}drawBuild(false)});
+  // Moxfield's hotkeys, in the deck list only: with the pointer over a row, ⌥1 adds a copy, ⌥2 removes one (e.code: ⌥1 types "¡" on a Mac)
+  $("#sidebody").addEventListener("mouseover",e=>{const r=e.target.closest(".drow");HOV=r?{c:+r.dataset.c,s:r.dataset.s}:null});
+  $("#sidebody").addEventListener("mouseleave",()=>HOV=null);
+  addEventListener("keydown",e=>{if(!BUILD||!HOV||!e.altKey||/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName))return;
+    if(e.code==="Digit1"||e.code==="Digit2"){e.preventDefault();adjust(HOV.c,HOV.s,e.code==="Digit1"?1:-1)}});
   $("#dbody").addEventListener("click",e=>{const o=e.target.closest("[data-bc]");if(o)bpick(+o.dataset.bc,true)});
   $("#dclose").onclick=()=>bpick(null);$("#ddeck").onclick=()=>{bpick(null);side(true)}}
 function hideUi(){const u=$("#unhide");u.style.display=HID.size?"":"none";u.textContent=`show ${HID.size} hidden`}
@@ -563,7 +604,9 @@ $("#cyc").onchange=()=>{optLab();try{localStorage.setItem("otag-fluff",$("#cyc")
 const q=$("#q"),sug=$("#sug");
 const fold=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 let CN=null; // folded card names, built on first use
-const pick=t=>{unpv();t.dataset.c!=null?showCard(+t.dataset.c):show(t.dataset.t);sug.style.display="none";q.value=""};
+const pick=(t,e)=>{unpv();
+  if(BUILD&&t.dataset.c!=null){addCard(+t.dataset.c,e&&e.shiftKey?"side":"main");sug.style.display="none";q.value="";q.focus();return}   // builder: add to the deck
+  t.dataset.c!=null?showCard(+t.dataset.c):show(t.dataset.t);sug.style.display="none";q.value=""};
 q.oninput=()=>{const s=q.value.trim().toLowerCase();SI=-1;unpv();if(!s){sug.style.display="none";return}
   const all=Object.values(N).filter(n=>n.id.includes(s)||n.aliases.some(a=>a.includes(s))),inc=$("#cyc").checked,hid=inc?0:all.filter(n=>isCycle(n.id)).length;
   const tags=all.filter(n=>inc||!isCycle(n.id)).sort((a,b)=>(b.id.startsWith(s))-(a.id.startsWith(s))||b.nc-a.nc).slice(0,8);
@@ -571,11 +614,12 @@ q.oninput=()=>{const s=q.value.trim().toLowerCase();SI=-1;unpv();if(!s){sug.styl
   if(CARDS&&$("#crd").checked){const f=fold(s);CN??=Object.entries(CARDS).map(([i,m])=>[+i,fold(m[0])]);
     cs=CN.filter(([,n])=>n.includes(f)).sort((a,b)=>(b[1].startsWith(f))-(a[1].startsWith(f))||a[1].length-b[1].length).slice(0,8).map(x=>x[0])}
   sug.innerHTML=tags.map(n=>`<div data-t="${esc(n.id)}"><span>${esc(n.label)}</span><span class="dim">tag · ${n.nc}</span></div>`).join("")
-    +cs.map(c=>`<div data-c="${c}"><span>${esc(cname(c))}</span><span class="dim">card</span></div>`).join("")
+    +cs.map(c=>`<div data-c="${c}"><span>${esc(cname(c))}</span><span class="dim">${BUILD?`<span class="sx" data-x="${c}" title="open in the explorer">explore</span> · + deck`:"card"}</span></div>`).join("")
     +(hid?`<div data-fl="1" class="dim"><span>${hid} fluff tag${hid>1?"s":""} match</span><span>show them</span></div>`:"");
-  if(tags.length+cs.length)sug.innerHTML+=`<div class="hint dim">↑↓ choose · Enter open · Esc close</div>`;
+  if(tags.length+cs.length)sug.innerHTML+=`<div class="hint dim">${BUILD&&cs.length?"↑↓ choose · Enter adds a card to the deck (⇧Enter: sideboard) · Esc close":"↑↓ choose · Enter open · Esc close"}</div>`;
   sug.style.display=tags.length+cs.length+hid?"block":"none"};
-sug.onclick=e=>{if(e.target.closest("[data-fl]")){$("#cyc").checked=true;$("#cyc").onchange();q.focus();return}const t=e.target.closest("[data-t],[data-c]");if(t)pick(t)};
+sug.onclick=e=>{const x=e.target.closest("[data-x]");if(x){unpv();sug.style.display="none";q.value="";showCard(+x.dataset.x);return}
+  if(e.target.closest("[data-fl]")){$("#cyc").checked=true;$("#cyc").onchange();q.focus();return}const t=e.target.closest("[data-t],[data-c]");if(t)pick(t,e)};
 // keyboard: ↑/↓ move the highlight (wrapping; a card row shows its preview), Enter opens the highlighted row (or the first),
 // Esc closes the list, a second Esc clears the box. Mouse hover moves the same highlight.
 let SI=-1;const sugItems=()=>[...sug.querySelectorAll("[data-t],[data-c],[data-fl]")],sugOpen=()=>sug.style.display==="block";
@@ -586,7 +630,7 @@ q.onkeydown=e=>{
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(!sugOpen()){if(!q.value.trim())return;q.oninput()}
     const dn=e.key==="ArrowDown";sugMark(SI<0?(dn?0:-1):SI+(dn?1:-1));return}
   if(e.key==="Enter"){const it=sugItems(),d=SI>=0?it[SI]:it.find(x=>!x.dataset.fl);if(!d)return;e.preventDefault();
-    if(d.dataset.fl!=null)sug.onclick({target:d});else{pick(d);q.blur()}return}
+    if(d.dataset.fl!=null)sug.onclick({target:d});else{const keep=BUILD&&d.dataset.c!=null;pick(d,e);if(!keep)q.blur()}return}
   if(e.key==="Escape"){e.preventDefault();if(sugOpen()){sug.style.display="none";SI=-1;unpv()}else{q.value="";q.blur()}}};
 ["mouseover","mousemove"].forEach(ev=>sug.addEventListener(ev,e=>{const r=e.target.closest("[data-t],[data-c],[data-fl]");if(r){const k=sugItems().indexOf(r);if(k!==SI)sugMark(k,true)}
   const c=e.target.closest("[data-c]");c?preview(+c.dataset.c,e):unpv()}));
