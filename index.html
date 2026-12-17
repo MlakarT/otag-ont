@@ -25,6 +25,21 @@ h3{margin:14px 0 4px;font-size:13px;color:var(--dim);font-weight:600}
 #sideclose,#sidebtn,.brk,#sidefoot,#scrim,#acts{display:none}
 #acts{position:absolute;z-index:7;left:50%;bottom:16px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:5px 6px 5px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3);align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 24px)}
 #acts b{font:600 13px "IBM Plex Mono",ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;max-width:42vw;display:inline-block;vertical-align:middle}#acts button{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 12px;color:var(--ink);font:inherit}#acts.on{display:flex}
+/* builder mode (#build): the right panel is the decklist; a second panel (#detail) opens beside it when a card is picked */
+body.build{grid-template-columns:1fr 340px}body.build.detailopen{grid-template-columns:1fr 380px 340px}
+#detail{display:none;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px 16px}body.build.detailopen #detail{display:block}
+.dhead{display:flex;justify-content:flex-end;gap:6px;position:sticky;top:0;z-index:2}#ddeck{display:none;margin-right:auto}
+.dbtns{display:flex;gap:6px;margin:10px 0 6px}.dbtns button,#imp button{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:6px 12px;cursor:pointer}.dbtns button:hover,#imp button:hover{border-color:var(--tag)}#imp button.pri{border-color:var(--sel)}
+.drow{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;padding:3px 4px;border-radius:4px;cursor:pointer}.drow:hover{background:var(--line)}.drow.on{background:var(--line);box-shadow:inset 3px 0 var(--sel)}.drow.off .dn{color:var(--dim)}
+.dq{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}.dn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dp{white-space:nowrap}
+.warn{border:1px solid var(--sel);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:13px}.warn ul{margin:6px 0;padding-left:18px;max-height:180px;overflow:auto;font:12px "IBM Plex Mono",ui-monospace,monospace}.warn a{cursor:pointer;text-decoration:underline;color:var(--dim)}
+.bc{cursor:pointer;text-decoration:underline dotted}.bc:hover{color:var(--card)}.vias{font-size:11px}.lk{cursor:pointer;text-decoration:underline}
+details>summary{cursor:pointer;color:var(--dim);margin:14px 0 4px;font-size:13px;font-weight:600}
+#imp{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(660px,94vw);padding:18px}#imp::backdrop{background:rgba(0,0,0,.5)}
+#imp h2{margin:0 0 6px;font-size:17px}#imp p{margin:0 0 10px;font-size:13px}#imp code{font-size:12px}
+#imp textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:13px/1.4 "IBM Plex Mono",ui-monospace,monospace;resize:vertical}
+.dact{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+body.landing #bmode,body.build #bmode{display:none}
 /* phones and narrow windows: the side panel is a drawer from the right, the toolbar folds into two rows, the footer moves into the drawer */
 @media(max-width:760px){
  body{display:block;height:100dvh;overflow:hidden}#stage{position:absolute;inset:0}
@@ -39,6 +54,9 @@ h3{margin:14px 0 4px;font-size:13px;color:var(--dim);font-weight:600}
  #foot{display:none}#sidefoot{display:block;margin-top:22px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--dim)}#sidefoot a{color:var(--dim)}
  #acts{bottom:calc(16px + env(safe-area-inset-bottom))}
  input[type=search]{font-size:16px}   /* below 16px iOS Safari zooms the page on focus */
+ #detail{display:block;position:fixed;z-index:21;top:0;right:0;bottom:0;width:min(92vw,420px);transform:translateX(102%);transition:transform .22s ease;box-shadow:-8px 0 24px rgba(0,0,0,.35)}
+ body:not(.build) #detail{display:none}body.detailopen #detail{transform:none}body.detailopen #scrim{display:block}#ddeck{display:inline-block}
+ #imp textarea{font-size:16px}
 }
 /* landing page: shown when the URL has no #tag or #card:...; the graph and the side panel are hidden, the search box moves to the centre */
 #landing{display:none;position:absolute;inset:0;z-index:4;background:var(--bg);overflow:auto;padding:84px 20px 96px}
@@ -80,7 +98,7 @@ body.landing #side,body.landing #sidebtn,body.landing .brk,body.landing #homebtn
  <div class="col"><div class="hd">edge types</div>
   <label title="edges that hold for almost every card (e.g. mana): they can drown the graph"><input type="checkbox" id="ubi" checked> ubiquitous</label><div class="sep"></div><div id="relf"></div><div class="acts" id="relacts"></div></div>
 </div></span>
-<button type="button" class="tb" id="fitbtn" title="fit the whole graph (F)">⤢<span class="tx"> fit</span></button><button type="button" class="tb" id="ctrbtn" title="back to the focus at readable zoom (C)">⌖<span class="tx"> focus</span></button><button type="button" class="tb" id="rstbtn" title="lay this view out again; hidden tags stay hidden (R)">↺<span class="tx"> reset</span></button>
+<button type="button" class="tb" id="fitbtn" title="fit the whole graph (F)">⤢<span class="tx"> fit</span></button><button type="button" class="tb" id="ctrbtn" title="back to the focus at readable zoom (C)">⌖<span class="tx"> focus</span></button><button type="button" class="tb" id="rstbtn" title="lay this view out again; hidden tags stay hidden (R)">↺<span class="tx"> reset</span></button><button type="button" class="tb" id="bmode" title="builder mode: your deck as a graph">▤<span class="tx"> builder</span></button>
 <label id="unhide" style="display:none;cursor:pointer;text-decoration:underline"></label></div><div id="foot"></div><div id="acts"></div>
 <section id="landing"><div class="lwrap">
  <h1 class="ltitle" id="ltitle">otag-ont</h1><div class="lsubt dim" id="lsubt">Scryfall Oracle Tag Ontology</div>
@@ -88,11 +106,18 @@ body.landing #side,body.landing #sidebtn,body.landing .brk,body.landing #homebtn
  <div id="lsearch"></div><div class="lstats" id="lstats"></div>
  <div class="lor">or start from</div><div id="lpicks"></div>
  <div class="lor">or</div>
- <button type="button" id="buildbtn">enter builder mode</button><div id="buildnote" class="dim" hidden>Builder mode is coming soon: import a decklist and see the synergies between your cards.</div>
+ <button type="button" id="buildbtn">enter builder mode</button><div id="buildnote" class="dim">import a decklist and see the synergies between your cards</div>
  <div id="lfoot"></div>
 </div></section></main>
-<div id="scrim"></div><aside id="side"><button type="button" id="sideclose">close ✕</button><div id="sidebody"><p class="dim">Pick a tag to see its neighbourhood.</p></div><div id="sidefoot"></div></aside>
+<div id="scrim"></div>
+<aside id="detail"><div class="dhead"><button type="button" class="tb" id="ddeck">☰ deck list</button><button type="button" class="tb" id="dclose" title="close (Esc)">✕</button></div><div id="dbody"></div></aside>
+<aside id="side"><button type="button" id="sideclose">close ✕</button><div id="sidebody"><p class="dim">Pick a tag to see its neighbourhood.</p></div><div id="sidefoot"></div></aside>
 <script>if(!location.hash||location.hash==="#"){document.body.classList.add("landing");document.getElementById("lsearch").appendChild(document.getElementById("qw"))}</script>
+<dialog id="imp"><h2>Import a decklist</h2>
+<p class="dim">One card per line, e.g. <code>1 Sol Ring</code> or <code>1x Sol Ring (CMR) 472 *F*</code>. Set codes, collector numbers, foil marks and categories are ignored. Headings such as Commander, Deck, Sideboard and Maybeboard are recognised; Moxfield, Archidekt and Arena exports work as they are.</p>
+<textarea id="impt" rows="16" spellcheck="false" autocomplete="off" placeholder="Commander&#10;1 Atraxa, Praetors' Voice&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Viscera Seer"></textarea>
+<div id="impw"></div>
+<div class="dact"><button type="button" id="impcancel">cancel</button><button type="button" id="impgo" class="pri">import</button></div></dialog>
 <img id="pv" alt=""><script src="vendor/cytoscape.min.js"></script><script src="vendor/dagre.min.js"></script><script src="vendor/cytoscape-dagre.js"></script>
 <script>
 const $=s=>document.querySelector(s), MAXKIDS=40, UP=3, MAXCARDS=1, MAXSYN=40;
@@ -137,34 +162,37 @@ async function j(u,opt,must){try{const r=await fetch(u,{cache:"no-store"});if(r.
     {selector:"edge",style:{"curve-style":"bezier","target-arrow-shape":"triangle","line-color":css("--dim"),"target-arrow-color":css("--dim"),width:1.2}},
     {selector:"edge.inh",style:{"line-style":"dotted",label:"data(rel)","font-size":9,color:css("--dim")}},
     {selector:"edge.synergy",style:{"line-color":css("--syn"),"target-arrow-color":css("--syn"),"line-style":"dashed",label:"data(rel)","font-size":9,color:css("--syn"),"curve-style":"bezier"}},
+    {selector:"edge.bedge",style:{"line-color":css("--syn"),"target-arrow-color":css("--syn"),width:"mapData(w,1,6,1.3,4.5)","arrow-scale":.9,opacity:.8}},
     ...Object.entries(REL).filter(([k,v])=>v.c||v.sym).map(([k,v])=>({selector:"edge.rel-"+k,style:{"line-color":relColor(k),"target-arrow-color":relColor(k),"source-arrow-color":relColor(k),color:relColor(k),"line-style":v.ls,...(v.sym==="none"?{"target-arrow-shape":"none"}:v.sym==="tee"?{"target-arrow-shape":"tee","source-arrow-shape":"tee"}:{})}})),
     {selector:"node.far",style:{"border-style":"dashed"}},
     {selector:"edge.syninh",style:{opacity:.45}},
+    {selector:".faded",style:{opacity:.13}},{selector:"edge.faded",style:{opacity:.05}},
     {selector:"node:selected",style:{"underlay-color":css("--sel"),"underlay-opacity":.35,"underlay-padding":6,"border-color":css("--sel"),"border-width":3}}]});
   cy.on("tap","node",e=>{const n=e.target,d=n.data();
-    if(d.card!=null){showCard(d.card);return}
+    if(d.card!=null){if(BUILD){const oe=e.originalEvent||{};if(!(oe.metaKey||oe.shiftKey||oe.ctrlKey))bpick(d.card)}else showCard(d.card);return}
     if(!N[d.id])return;
     const oe=e.originalEvent||{};   // native selection runs after tap: a plain click on an already-marked, only-marked tag focuses it
     if(n.selected()&&cy.$("node:selected").length===1&&!(oe.metaKey||oe.shiftKey||oe.ctrlKey))show(d.id)});
+  cy.on("tap",e=>{if(BUILD&&e.target===cy)bpick(null)});
   addEventListener("keydown",e=>{
     if(/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName))return;
     if(e.key==="/"&&!(e.metaKey||e.ctrlKey||e.altKey)){e.preventDefault();q.focus();q.select();return}
-    if(e.key==="Escape"){cy.$(":selected").unselect();$("#opt").classList.remove("open")}
+    if(e.key==="Escape"){cy.$(":selected").unselect();$("#opt").classList.remove("open");if(BUILD)bpick(null)}
     else if(atHome())return;
     else if((e.key==="f"||e.key==="F")&&!(e.metaKey||e.ctrlKey||e.altKey))cy.fit(undefined,40);
     else if((e.key==="c"||e.key==="C")&&!(e.metaKey||e.ctrlKey||e.altKey))frame(focusId(),true);
     else if((e.key==="r"||e.key==="R")&&!(e.metaKey||e.ctrlKey||e.altKey))doLayout(focusId());
     else if(e.key==="Delete"||e.key==="Backspace"){
-      const sel=cy.$("node:selected").filter(n=>n.id()!==focusId()&&N[n.id()]);
-      if(!sel.length)return;e.preventDefault();
-      sel.forEach(n=>HID.add(n.id()));sel.remove();hideUi();
+      const sel=cy.$("node:selected").filter(n=>BUILD?n.data("card")!=null:n.id()!==focusId()&&N[n.id()]);
+      if(!sel.length)return;e.preventDefault();if(BUILD)bRemember();
+      sel.forEach(n=>HID.add(n.id()));sel.remove();hideUi();if(BUILD){if(HID.has("card:"+BSEL))bpick(null);renderDeck()}
     }});
   $("#unhide").onclick=()=>{HID.clear();hideUi();redraw()};
   ["mouseover","mousemove"].forEach(ev=>cy.on(ev,"node.card",e=>preview(e.target.data("card"),e.originalEvent)));cy.on("mouseout","node.card",()=>unpv());
   viewUi();optLab();$("#fitbtn").onclick=()=>cy.fit(undefined,40);$("#ctrbtn").onclick=()=>frame(focusId(),true);
   mobileUi();
   $("#rstbtn").onclick=()=>doLayout(focusId());addEventListener("pagehide",snap);
-  $("#homebtn").onclick=home;$("#buildbtn").onclick=()=>{$("#buildnote").hidden=!$("#buildnote").hidden};
+  $("#homebtn").onclick=home;$("#buildbtn").onclick=$("#bmode").onclick=()=>build();builderUi();
   $("#back").onclick=()=>history.back();$("#fwd").onclick=()=>history.forward();
   route();addEventListener("popstate",route);addEventListener("hashchange",route);
 })();
@@ -180,10 +208,10 @@ const LAYS={lanes:"lanes: in ← focus → out",tree:"tree",wrap:"tree, wide row
 let LAY="lanes",ZM="centre";
 try{const l=localStorage.getItem("otag-layout");if(LAYS[l])LAY=l;if(localStorage.getItem("otag-zoom")==="fit")ZM="fit"}catch(e){}
 const DAG={name:"dagre",rankDir:"TB",nodeSep:18,rankSep:55,animate:false},READZ=.95,GAP=14,ROWGAP=26;
-const isSyn=e=>e.hasClass("synergy"),focusId=()=>curC!=null?"card:"+curC:cur,wrapW=()=>Math.max(700,(cy.width()-60)/READZ);
-function viewUi(){
-  $("#lays").innerHTML=Object.entries(LAYS).map(([k,v])=>`<label><input type="radio" name="lay" value="${k}" ${k===LAY?"checked":""}> ${esc(v)}</label>`).join("");
-  $("#lays").querySelectorAll("input").forEach(i=>i.onchange=()=>{LAY=i.value;try{localStorage.setItem("otag-layout",LAY)}catch(e){}redraw()});
+const isSyn=e=>e.hasClass("synergy"),focusId=()=>BUILD?(BSEL!=null?"card:"+BSEL:null):curC!=null?"card:"+curC:cur,wrapW=()=>Math.max(700,(cy.width()-60)/READZ);
+function viewUi(){const L=BUILD?BLAYS:LAYS,cu=BUILD?BLAY:LAY;   // the builder has its own layouts (no single focus to arrange around)
+  $("#lays").innerHTML=Object.entries(L).map(([k,v])=>`<label><input type="radio" name="lay" value="${k}" ${k===cu?"checked":""}> ${esc(v)}</label>`).join("");
+  $("#lays").querySelectorAll("input").forEach(i=>i.onchange=()=>{if(BUILD){BLAY=i.value;try{localStorage.setItem("otag-blayout",BLAY)}catch(e){}buildLayout();return}LAY=i.value;try{localStorage.setItem("otag-layout",LAY)}catch(e){}redraw()});
   document.querySelectorAll("input[name=zm]").forEach(i=>{i.checked=i.value===ZM;i.onchange=()=>{ZM=i.value;try{localStorage.setItem("otag-zoom",ZM)}catch(e){}frame(focusId())}})}
 // rows = nodes sharing a y (dagre puts a rank on one line). A row wider than W is cut into rows of at most W, rows below move down.
 function wrapRows(nodes,W){const rows=new Map();
@@ -230,15 +258,14 @@ function rings(F){const dist=new Map([[F,0]]),q=[F];
   cy.layout({name:"concentric",concentric:n=>mx-(dist.get(n.id())??mx),levelWidth:()=>1,minNodeSpacing:10,avoidOverlap:true,startAngle:1.5*Math.PI,animate:false}).run()}
 function force(){cy.layout(DAG).run();
   cy.layout({name:"cose",animate:false,randomize:false,nodeDimensionsIncludeLabels:true,idealEdgeLength:e=>isSyn(e)?120:60,edgeElasticity:e=>isSyn(e)?160:60,nodeRepulsion:()=>9000,nodeOverlap:20,gravity:.5,numIter:1500,componentSpacing:60}).run()}
-function doLayout(F){if(!F||atHome())return;
+function applyRestore(){if(restoring()){const R=RESTORE;cy.nodes().forEach(n=>{const p=R.pos[n.id()];if(p)n.position({x:p[0],y:p[1]})});cy.zoom(R.z);cy.pan(R.p)}RESTORE=null}
+function doLayout(F){if(BUILD)return buildLayout();if(!F||atHome())return;
   try{({lanes:()=>lanes(F),wrap:()=>{cy.layout(DAG).run();wrapRows(cy.nodes(),wrapW())},rings:()=>rings(F),force,tree:()=>cy.layout(DAG).run()}[LAY])()}
   catch(err){console.warn(`layout "${LAY}" failed; drawn as a tree instead`,err);cy.layout(DAG).run()}
-  frame(F);
-  if(restoring()){const R=RESTORE;cy.nodes().forEach(n=>{const p=R.pos[n.id()];if(p)n.position({x:p[0],y:p[1]})});cy.zoom(R.z);cy.pan(R.p)}
-  RESTORE=null}
+  frame(F);applyRestore()}
 // start view: "fit" fits everything; "centre" shows the whole graph if it fits at a readable zoom, else the focus at that zoom.
 // force=true (⌖ button, C key) always goes to the focus.
-function frame(F,force){if(!cy||!cy.nodes().length)return;const f=cy.$id(F);
+function frame(F,force){if(!cy||!cy.nodes().length)return;if(!F)return cy.fit(undefined,40);const f=cy.$id(F);
   if(ZM==="fit"&&!force)return cy.fit(undefined,40);
   const bb=cy.elements().boundingBox(),fz=Math.min((cy.width()-80)/bb.w,(cy.height()-80)/bb.h);
   if(fz>=READZ&&!force){cy.zoom(Math.min(fz,1.3));cy.center()}else{cy.zoom(READZ);if(f.nonempty())cy.center(f)}}
@@ -247,24 +274,28 @@ function frame(F,force){if(!cy||!cy.nodes().length)return;const f=cy.$id(F);
 const TOUCH=()=>matchMedia("(hover: none)").matches,NARROW=()=>matchMedia("(max-width: 760px)").matches;
 const side=open=>document.body.classList.toggle("sideopen",open);
 function mobileUi(){
-  $("#sidebtn").onclick=()=>side(true);$("#sideclose").onclick=$("#scrim").onclick=()=>side(false);
+  $("#sidebtn").onclick=()=>side(true);$("#sideclose").onclick=()=>side(false);$("#scrim").onclick=()=>{side(false);if(BUILD)bpick(null)};
   let x0=null;const sd=$("#side");   // swipe the drawer to the right to close it
   sd.addEventListener("touchstart",e=>{x0=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
   sd.addEventListener("touchend",e=>{if(x0!=null&&e.changedTouches[0].clientX-x0>70)side(false);x0=null},{passive:true});
+  let x1=null;const dt=$("#detail");   // the same for the builder's card panel
+  dt.addEventListener("touchstart",e=>{x1=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+  dt.addEventListener("touchend",e=>{if(x1!=null&&e.changedTouches[0].clientX-x1>70)bpick(null);x1=null},{passive:true});
   addEventListener("keydown",e=>{if(e.key==="Escape")side(false)});
   // action bar for marked tags on touch screens (no Delete key there): focus one, hide marked, clear
   let t=0;cy.on("select unselect","node",()=>{clearTimeout(t);t=setTimeout(acts,0)});cy.on("remove",()=>{clearTimeout(t);t=setTimeout(acts,0)})}
-function acts(){const a=$("#acts"),sel=cy.$("node:selected").filter(n=>N[n.id()]),hid=sel.filter(n=>n.id()!==focusId());
+function acts(){const a=$("#acts"),sel=cy.$("node:selected").filter(n=>BUILD?n.data("card")!=null:N[n.id()]),hid=BUILD?sel:sel.filter(n=>n.id()!==focusId());
   if(!TOUCH()||!sel.length){a.classList.remove("on");return}
-  a.innerHTML=(sel.length===1?`<b>${esc(N[sel[0].id()].label)}</b>`+(sel[0].id()!==focusId()?'<button data-a="focus">focus</button>':""):`<span>${sel.length} marked</span>`)
+  const lab=n=>BUILD?cname(n.data("card")):N[n.id()].label;
+  a.innerHTML=(sel.length===1?`<b>${esc(lab(sel[0]))}</b>`+(!BUILD&&sel[0].id()!==focusId()?'<button data-a="focus">focus</button>':""):`<span>${sel.length} marked</span>`)
     +(hid.length?'<button data-a="hide">hide</button>':"")+'<button data-a="clear" aria-label="clear marks">✕</button>';
   a.classList.add("on");
   a.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=b.dataset.a;
-    if(k==="focus")show(sel[0].id());else if(k==="hide"){hid.forEach(n=>HID.add(n.id()));hid.remove();hideUi()}else cy.$(":selected").unselect();acts()})}
+    if(k==="focus")show(sel[0].id());else if(k==="hide"){if(BUILD)bRemember();hid.forEach(n=>HID.add(n.id()));hid.remove();hideUi();if(BUILD){if(HID.has("card:"+BSEL))bpick(null);renderDeck()}}else cy.$(":selected").unselect();acts()})}
 // ---- landing page (no hash in the URL). Fixed picks, by tag id and card name; a missing one is left out.
 const PICKS={tags:["draw","sacrifice-outlet"],card:"Sol Ring"};let SITE=null;
 let HOME=false;const atHome=()=>HOME;   // the body class can be set early (inline script below the page) for no flash while data loads
-function setHome(on){if(HOME===on)return;HOME=on;document.body.classList.toggle("landing",on);side(false);
+function setHome(on){if(HOME===on)return;if(on)setBuild(false);HOME=on;document.body.classList.toggle("landing",on);side(false);
   if(on){$("#lsearch").appendChild($("#qw"));cy.elements().remove();$("#sidebody").innerHTML="";HID.clear();hidFor=null;hideUi();$("#acts").classList.remove("on")}
   else $("#bar").insertBefore($("#qw"),$("#sidebtn"));
   sug.style.display="none";cy.resize()}
@@ -278,6 +309,144 @@ function renderHome(){
     if(e){const [c,m]=e;card=`<div class="pick pc" data-c="${c}"><span><span class="pn">${esc(m[0])}</span> ${pips(m[2])}</span><p style="white-space:pre-line">${esc(m[3])}</p><small>card · ${esc(m[1])}</small></div>`}}
   $("#lpicks").innerHTML=tags.join("")+card;
   $("#lpicks").querySelectorAll(".pick").forEach(d=>d.onclick=()=>d.dataset.c!=null?showCard(+d.dataset.c):show(d.dataset.t))}
+// ---- builder mode (#build): the deck as a graph. One node per unique card (commander + main deck; sideboard, maybeboard and
+// companion are listed but not drawn). An edge a -> b for each synergy edge src -> dst with src among a's tags or their ancestors
+// and dst among b's (edges hold for all descendants), a != b. One drawn edge per card pair and relation; w = how many tag edges
+// support it. Symmetric relations are drawn once per pair. The deck is kept by card name in localStorage ("otag-deck").
+const BLAYS={force:"clusters (force)",columns:"columns by type"},MAXBE=1500,BPOS=new Map();
+let BUILD=false,BSEL=null,BE={list:[],cut:0},BLAY="force",DECK={rows:[],miss:[]},DECKLOADED=false,NI=null,IMPOK=false;
+try{const l=localStorage.getItem("otag-blayout");if(BLAYS[l])BLAY=l}catch(e){}
+const CATS=["Creature","Planeswalker","Battle","Instant","Sorcery","Artifact","Enchantment","Land","Other"],
+  CATN={Creature:"Creatures",Planeswalker:"Planeswalkers",Battle:"Battles",Instant:"Instants",Sorcery:"Sorceries",Artifact:"Artifacts",Enchantment:"Enchantments",Land:"Lands",Other:"Other"},
+  SECS={commander:"commander",commanders:"commander",companion:"companion",deck:"main",main:"main",mainboard:"main","main deck":"main",sideboard:"side",side:"side",maybeboard:"maybe",maybe:"maybe",considering:"maybe"},
+  SECN={commander:"Commander",companion:"Companion",side:"Sideboard",maybe:"Maybeboard"},GRAPHSEC=new Set(["commander","main"]);
+// list category by the front face's type line; a land first (Dryad Arbor, Urza's Saga), then creature, then the rest
+function cat(c){const t=String(CARDS&&CARDS[c]?CARDS[c][1]:"").split(" // ")[0].split(/\s[—-]\s/)[0];
+  for(const k of ["Land","Creature","Planeswalker","Battle","Instant","Sorcery","Artifact","Enchantment"])if(new RegExp("\\b"+k+"\\b").test(t))return k;return "Other"}
+const frontCost=c=>String(CARDS&&CARDS[c]?CARDS[c][2]||"":"").split(" // ")[0];
+// card names: accents folded, curly quotes straightened, "A/B" and "A // B" alike; a split or double-faced card is found by its
+// full name or by either face
+const nkey=x=>String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘`]/g,"'").replace(/\s*\/\/?\s*/g," // ").replace(/\s+/g," ").trim();
+function nameIdx(){if(NI)return NI;NI=new Map();const E=Object.entries(CARDS||{});
+  for(const [i,m] of E)if(!NI.has(nkey(m[0])))NI.set(nkey(m[0]),+i);
+  for(const [i,m] of E)for(const f of nkey(m[0]).split(" // "))if(!NI.has(f))NI.set(f,+i);
+  return NI}
+const lookup=name=>{const I=nameIdx();let c=I.get(nkey(name));if(c==null&&/^A-/.test(name))c=I.get(nkey(name.slice(2)));return c};
+// decklist text -> rows {c,q,s}; lines that match no card go to miss (as typed)
+function parseDeck(text){const acc=new Map(),miss=[];let sec="main";
+  for(const raw of String(text).split(/\r?\n/)){let l=raw.trim();if(!l)continue;
+    const hd=l.replace(/^\/\/\s*/,"").replace(/\s*\(\d+\)\s*$/,"").replace(/:\s*$/,"").trim().toLowerCase();
+    if(SECS[hd]){sec=SECS[hd];continue}
+    if(/^(\/\/|#)/.test(l)||/^(creatures?|instants?|sorcery|sorceries|artifacts?|enchantments?|lands?|planeswalkers?|battles?|other|about|name .*)\s*(\(\d+\))?:?$/i.test(l))continue;
+    let s=sec;if(/^SB:\s*/i.test(l)){s="side";l=l.replace(/^SB:\s*/i,"")}
+    const cats=[...l.matchAll(/\[([^\]]*)\]/g)].map(m=>m[1].toLowerCase()).join(",");   // Archidekt categories
+    if(/\bcommander\b/.test(cats))s="commander";else if(/\bmaybeboard\b/.test(cats))s="maybe";else if(/\bsideboard\b/.test(cats))s="side";
+    const m=l.match(/^(\d+)\s*x?\s+(.+)$/i);let q=1,name=l;if(m){q=+m[1];name=m[2]}
+    name=name.replace(/\^[^^]*\^/g," ").replace(/\[[^\]]*\]/g," ").replace(/\*[A-Za-z]+\*/g," ").replace(/\s#\S.*$/,"")
+      .replace(/\s\([A-Za-z0-9]{2,6}\)(\s+[\w★†-]+)?\s*$/,"").trim();   // (SET) and collector number
+    const c=lookup(name);if(c==null){miss.push(raw.trim());continue}
+    const k=s+"|"+c;acc.set(k,(acc.get(k)||0)+q)}
+  return {rows:[...acc].map(([k,q])=>({s:k.split("|")[0],c:+k.split("|")[1],q})),miss}}
+function deckText(){const out=[];
+  for(const s of ["commander","companion","main","side","maybe"]){const rs=DECK.rows.filter(r=>r.s===s);if(!rs.length)continue;
+    out.push((out.length?"\n":"")+(SECN[s]||"Deck"));rs.forEach(r=>out.push(r.q+" "+CARDS[r.c][0]))}
+  return out.join("\n")}
+function saveDeck(){try{localStorage.setItem("otag-deck",JSON.stringify({rows:DECK.rows.map(r=>({n:CARDS[r.c][0],q:r.q,s:r.s})),miss:DECK.miss}))}catch(e){}}
+function loadDeck(){DECKLOADED=true;if(!CARDS)return;
+  try{const d=JSON.parse(localStorage.getItem("otag-deck")||"null");if(!d)return;const rows=[],miss=[...(d.miss||[])];
+    for(const r of d.rows||[]){const c=lookup(r.n);c==null?miss.push(r.q+" "+r.n):rows.push({c,q:r.q,s:r.s})}DECK={rows,miss}}catch(e){}}
+const graphCards=()=>[...new Set(DECK.rows.filter(r=>GRAPHSEC.has(r.s)).map(r=>r.c))];
+function deckEdges(cards,ok){const by=new Map();   // tag -> deck cards whose tags (or their ancestors) include it
+  for(const c of cards){const S=new Set();for(const [t] of BYC[c]||[])if(N[t]&&ok(t)){S.add(t);for(const a of ancAll(t))if(ok(a))S.add(a)}
+    for(const t of S){if(!by.has(t))by.set(t,[]);by.get(t).push(c)}}
+  const out=new Map(),ubi=$("#ubi").checked;
+  for(const s of SYN){if(!N[s.src]||!N[s.dst]||RELOFF.has(s.rel)||(!ubi&&s.tier==="ubiquitous"))continue;
+    const A=by.get(s.src),B=by.get(s.dst);if(!A||!B)continue;const sym=REL[s.rel]&&REL[s.rel].sym;
+    for(const a of A)for(const b of B){if(a===b)continue;let x=a,y=b;if(sym&&x>y)[x,y]=[y,x];
+      const k=x+"|"+s.rel+"|"+y;let e=out.get(k);if(!e)out.set(k,e={a:x,b:y,rel:s.rel,via:new Map(),ubi:false});
+      e.via.set(s.src+">"+s.dst,[s.src,s.dst]);if(s.tier==="ubiquitous")e.ubi=true}}
+  const list=[...out.values()].map(e=>({...e,via:[...e.via.values()]})).sort((p,q)=>p.ubi-q.ubi||q.via.length-p.via.length);
+  return {list:list.slice(0,MAXBE),cut:Math.max(0,list.length-MAXBE)}}
+function setBuild(on){if(BUILD===on)return;BUILD=on;const b=document.body;b.classList.toggle("build",on);b.classList.remove("detailopen");side(false);
+  if(on){cy.elements().remove();HID.clear();hidFor=null;hideUi();$("#acts").classList.remove("on");$("#sidebtn").title="deck list"}else{BSEL=null;$("#sidebtn").title="details of the focus"}
+  viewUi();cy.resize()}
+function build(){if(!DECKLOADED)loadDeck();const was=BUILD;unpv();nav("#build");setHome(false);setBuild(true);cur=null;curC=null;drawBuild(!was)}
+const bRemember=()=>cy.nodes(".deck").forEach(n=>{const p=n.position();BPOS.set(n.id(),{x:p.x,y:p.y})});
+// relayout=false (toggles, unhide): cards keep their places if all of them have one; otherwise (new deck, first entry) lay out
+function drawBuild(relayout){if(!cy)return;bRemember();
+  const cs=graphCards(),ok=t=>$("#cyc").checked||!isCycle(t);
+  BE=$("#syn").checked?deckEdges(cs,ok):{list:[],cut:0};
+  const els=cs.map(c=>cardEl(c,"deck"));
+  for(const e of BE.list)els.push({data:{id:"be:"+e.a+"|"+e.rel+"|"+e.b,source:"card:"+e.a,target:"card:"+e.b,rel:e.rel,w:Math.min(e.via.length,6)},classes:"bedge rel-"+e.rel.replace(/[^\w-]/g,"")});
+  if(restoring()){HID=new Set(RESTORE.hid);hidFor="#build";hideUi()}else if(hidFor!=="#build"){HID.clear();hidFor="#build";hideUi()}
+  cy.elements().remove();cy.add(els.filter(x=>x.data.source?!(HID.has(x.data.source)||HID.has(x.data.target)):!HID.has(x.data.id)));
+  const known=cy.nodes().length&&cy.nodes().every(n=>BPOS.has(n.id()));
+  if(!relayout&&known&&!restoring())cy.nodes().forEach(n=>n.position(BPOS.get(n.id())));else buildLayout();
+  renderDeck();bpick(BSEL!=null&&DECK.rows.some(r=>r.c===BSEL)?BSEL:null)}
+function buildLayout(){if(!BUILD)return;const ns=cy.nodes();if(!ns.length){RESTORE=null;return}
+  try{BLAY==="columns"?bColumns():bForce()}catch(err){console.warn("builder layout failed; grid instead",err);ns.layout({name:"grid",animate:false}).run()}
+  cy.fit(undefined,40);if(cy.zoom()>1.2){cy.zoom(1.2);cy.center()}
+  applyRestore();bRemember()}
+const byCat=ns=>ns.sort((a,b)=>CATS.indexOf(cat(a.data("card")))-CATS.indexOf(cat(b.data("card")))||cname(a.data("card")).localeCompare(cname(b.data("card"))));
+// rows of nodes from (x0,y0), wrapping at width W
+function placeGrid(ns,x0,y0,W){let x=x0,y=y0;for(const n of ns){const w=n.outerWidth();if(x>x0&&x+w>x0+W){x=x0;y+=50}n.position({x:x+w/2,y});x+=w+16}}
+function bForce(){const con=cy.nodes().filter(n=>n.degree(false)>0),iso=cy.nodes().not(con);let bb={x1:0,y2:-70,w:0};
+  if(con.length){con.union(con.connectedEdges()).layout({name:"cose",animate:false,randomize:true,fit:false,nodeDimensionsIncludeLabels:true,idealEdgeLength:()=>120,edgeElasticity:()=>100,nodeRepulsion:()=>16000,nodeOverlap:30,gravity:.8,numIter:1200,componentSpacing:70}).run();bb=con.boundingBox()}
+  placeGrid(byCat(iso.toArray()),con.length?bb.x1:0,bb.y2+70,Math.max(bb.w,900))}   // cards with no synergy in this deck: a block underneath
+function bColumns(){let x=0;
+  for(const k of CATS){const col=byCat(cy.nodes().filter(n=>cat(n.data("card"))===k).toArray());if(!col.length)continue;
+    const w=Math.max(...col.map(n=>n.outerWidth()));col.forEach((n,i)=>n.position({x:x+n.outerWidth()/2,y:i*46}));x+=w+70}}
+// pick a card (graph tap, list click): highlight it and its partners, open the detail panel; null closes it
+function bpick(c,center){BSEL=c;if(!cy)return;cy.elements().removeClass("faded");const b=document.body,was=b.classList.contains("detailopen");
+  if(c==null){cy.$(":selected").unselect();b.classList.remove("detailopen");if(was)cy.resize();markRows();return}
+  const n=cy.$id("card:"+c);
+  if(n.nonempty()){cy.elements().not(n.closedNeighborhood()).addClass("faded");if(!n.selected()){cy.$(":selected").unselect();n.select()}
+    if(center)cy.animate({center:{eles:n}},{duration:250})}
+  renderDetail(c);b.classList.add("detailopen");if(NARROW())side(false);if(!was)cy.resize();markRows()}
+const markRows=()=>document.querySelectorAll("#sidebody .drow").forEach(r=>r.classList.toggle("on",+r.dataset.c===BSEL));
+function renderDeck(){if(!BUILD)return;const rows=DECK.rows,drawn=new Set(graphCards());
+  const n=s=>rows.filter(r=>r.s===s).reduce((a,r)=>a+r.q,0),main=n("commander")+n("main"),hidN=[...HID].filter(x=>x.startsWith("card:")).length;
+  let h=`<h1>deck</h1><div class="dim">${main} cards${n("side")?` · sideboard ${n("side")}`:""}${n("maybe")?` · maybeboard ${n("maybe")}`:""} · ${BE.list.length} synergy links${BE.cut?` (${BE.cut} more not drawn: turn off ubiquitous or some edge types)`:""}${hidN?` · ${hidN} hidden`:""}</div>
+  <div class="dbtns"><button type="button" id="dimp">import list</button>${rows.length?'<button type="button" id="dclr">clear</button>':""}</div>`;
+  if(DECK.miss.length)h+=`<div class="warn"><b>${DECK.miss.length} line${DECK.miss.length>1?"s":""} not found</b> in the card data, left out:<ul>${DECK.miss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><a id="dmissx">dismiss</a></div>`;
+  if(!rows.length)h+='<p class="dim">No deck yet. Import a decklist to see its cards and the synergies between them.</p>';
+  const row=r=>`<div class="drow${drawn.has(r.c)?"":" off"}" data-c="${r.c}"><span class="dq">${r.q}</span><span class="dn">${esc(cname(r.c))}</span><span class="dp">${pips(frontCost(r.c))}</span></div>`,
+    grp=(t,rs)=>`<h3>${esc(t)} (${rs.reduce((a,r)=>a+r.q,0)})</h3>`+rs.sort((a,b)=>cname(a.c).localeCompare(cname(b.c))).map(row).join("");
+  for(const s of ["commander","companion","main","side","maybe"]){const rs=rows.filter(r=>r.s===s);if(!rs.length)continue;
+    if(s==="main")for(const k of CATS){const g=rs.filter(r=>cat(r.c)===k);if(g.length)h+=grp(CATN[k],g)}else h+=grp(SECN[s],rs)}
+  h+=`<div class="legend">${TOUCH()?"tap":"click"} a card (here or in the graph) for its tags and its synergies with the rest of the deck · lines: synergy between two cards (colour = relation, thicker = more tag edges behind it) · ${TOUCH()?"“hide” in the bar":"Del/⌫"} hides a card from the graph · grey names: sideboard / maybeboard, not drawn</div>`;
+  $("#sidebody").innerHTML=h;markRows()}
+function renderDetail(c){const m=CARDS&&CARDS[c],ok=t=>$("#cyc").checked||!isCycle(t),me=`<b>${esc(cname(c))}</b>`;
+  const direct=(BYC[c]||[]).filter(([t])=>ok(t)).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
+  const mine=BE.list.filter(e=>e.a===c||e.b===c).map(e=>({...e,o:e.a===c?e.b:e.a})).sort((x,y)=>x.rel.localeCompare(y.rel)||cname(x.o).localeCompare(cname(y.o)));
+  const rows=mine.map(e=>{const col=relColor(e.rel),ot=`<span class="bc" data-bc="${e.o}">${esc(cname(e.o))}</span>`,[l,r]=e.a===c?[me,ot]:[ot,me];
+    return`<div class="se" style="border-left-color:${col}">${l} <span style="color:${col}">${esc(e.rel)}</span> ${r}<div class="dim vias">${e.via.slice(0,3).map(([s,d])=>tl(s)+" → "+tl(d)).join(" · ")}${e.via.length>3?` · +${e.via.length-3} more`:""}</div></div>`}).join("");
+  const all=synForCard(c,ok),inG=graphCards().includes(c);
+  $("#dbody").innerHTML=`<h1>${esc(cname(c))} ${pips(frontCost(c))}</h1><div class="dim">${m?esc(m[1]):""}</div>
+  <span class="nm lk dim" data-c="${c}">open in explorer</span> <span class="dim">·</span> <a class="dim" href="${esc(sfu(c))}" target="_blank" rel="noopener">Scryfall ↗</a>
+  ${m&&m[4]?`<img src="${esc(m[4])}" alt="" style="width:100%;max-width:240px;border-radius:10px;margin:10px 0;display:block">`:""}
+  ${m?`<p style="white-space:pre-wrap">${esc(m[3])}</p>`:""}
+  <h3>synergies in this deck (${mine.length})</h3>${inG?rows||'<div class="dim">none with the other cards</div>':'<div class="dim">not drawn (sideboard, maybeboard or companion)</div>'}
+  <h3>direct tags (${direct.length})</h3>${chips(direct)}
+  <details><summary>all synergy edges of this card (${all.length})</summary>${all.map(synRow).join("")||'<div class="dim">none</div>'}</details>
+  <div class="legend">tags and tag names open the explorer (‹ comes back here)</div>`}
+function openImp(){$("#impt").value=deckText();IMPOK=false;$("#impw").innerHTML="";$("#impgo").textContent=DECK.rows.length?"import (replaces the current deck)":"import";$("#imp").showModal();$("#impt").focus()}
+function builderUi(){
+  $("#impcancel").onclick=()=>$("#imp").close();
+  $("#impt").oninput=()=>{if(IMPOK){IMPOK=false;$("#impw").innerHTML="";$("#impgo").textContent=DECK.rows.length?"import (replaces the current deck)":"import"}};
+  $("#impgo").onclick=()=>{const P=parseDeck($("#impt").value);
+    if(!P.rows.length){$("#impw").innerHTML=`<div class="warn">${P.miss.length?"None of these lines matched a card.":"Nothing to import: paste at least one card."}</div>`;return}
+    if(P.miss.length&&!IMPOK){IMPOK=true;
+      $("#impw").innerHTML=`<div class="warn"><b>${P.miss.length} line${P.miss.length>1?"s":""} not found</b> in the card data. Fix ${P.miss.length>1?"them":"it"} above, or import without ${P.miss.length>1?"them":"it"}:<ul>${P.miss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+      $("#impgo").textContent="import without "+(P.miss.length>1?"them":"it");return}
+    DECK={rows:P.rows,miss:P.miss};saveDeck();BPOS.clear();HID.clear();BSEL=null;$("#imp").close();drawBuild(true)};
+  $("#sidebody").addEventListener("click",e=>{if(!BUILD)return;const r=e.target.closest(".drow");if(r)return bpick(+r.dataset.c,true);
+    const id=e.target.id;if(id==="dimp")openImp();
+    else if(id==="dmissx"){DECK.miss=[];saveDeck();renderDeck()}
+    else if(id==="dclr"){const b=e.target;if(b.dataset.sure){DECK={rows:[],miss:[]};saveDeck();BPOS.clear();HID.clear();BSEL=null;drawBuild(true)}
+      else{b.dataset.sure="1";b.textContent="click again to clear";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="clear"}},3000)}}});
+  $("#dbody").addEventListener("click",e=>{const o=e.target.closest("[data-bc]");if(o)bpick(+o.dataset.bc,true)});
+  $("#dclose").onclick=()=>bpick(null);$("#ddeck").onclick=()=>{bpick(null);side(true)}}
 function hideUi(){const u=$("#unhide");u.style.display=HID.size?"":"none";u.textContent=`show ${HID.size} hidden`}
 let FL=null;const isCycle=id=>FL?FL.has(id):id.startsWith("cycle-");   // fluff: from data/fluff.json (audit_coverage.py --write-fluff); without it, cycle-* as before
 const ancAll=id=>{const out=new Set(),st=[id];while(st.length)for(const p of N[st.pop()].parents)if(!out.has(p)){out.add(p);st.push(p)}return out};
@@ -285,7 +454,7 @@ const ancAll=id=>{const out=new Set(),st=[id];while(st.length)for(const p of N[s
 function synFor(id){const A=ancAll(id);A.add(id);return SYN.filter(s=>N[s.src]&&N[s.dst]&&(A.has(s.src)||A.has(s.dst))).map(s=>({...s,via:[s.src,s.dst].filter(x=>x!==id&&A.has(x))}))}
 const synShown=id=>synFor(id).filter(s=>($("#ubi").checked||s.tier!=="ubiquitous")&&!RELOFF.has(s.rel));
 function show(id){
-  setHome(false);cur=id;curC=null;nav("#"+encodeURIComponent(id));const n=N[id],inc=$("#cyc").checked;
+  setHome(false);cur=id;curC=null;nav("#"+encodeURIComponent(id));setBuild(false);const n=N[id],inc=$("#cyc").checked;
   const els=[],seen=new Set();
   const add=x=>{if(!seen.has(x))return seen.add(x),els.push({data:{id:x,label:N[x].label},classes:x===id?"focus":""}),true};
   const eseen=new Set(),edge=(s,t,cls,rel)=>{const k=s+">"+t+(rel?"|"+rel:"");if(!eseen.has(k)){eseen.add(k);els.push({data:{id:k,source:s,target:t,rel},classes:cls})}};
@@ -425,7 +594,7 @@ sug.addEventListener("mouseleave",()=>unpv());
 const pv=$("#pv"),unpv=()=>pv.style.display="none";
 const cname=c=>CARDS&&CARDS[c]?CARDS[c][0]:TG.cards[c].slice(0,8)+"…";
 const sfu=c=>(CARDS&&CARDS[c]&&CARDS[c][5])||"https://scryfall.com/search?q=oracleid%3A"+TG.cards[c];
-const redraw=()=>{
+const redraw=()=>{if(BUILD)return drawBuild();
   if(curC!=null&&!$("#crd").checked){const t=(BYC[curC]||[]).slice().sort((a,b)=>b[1]-a[1]),f=t.find(([s])=>!isCycle(s))||t[0];if(f)return show(f[0])}
   curC!=null?showCard(curC):cur&&show(cur)};
 // ---- history: every new focus (tag or card) is a browser history entry, so ‹ ›, the browser's buttons, mouse back/forward
@@ -448,16 +617,16 @@ function nav(h){const url=h||location.pathname+location.search;   // h "" = the 
   VIEWH=h;
   try{sessionStorage.setItem("otag-top",TOP)}catch(e){}navUi()}
 function navUi(){$("#back").disabled=HI<=0;$("#fwd").disabled=HI>=TOP}
-function route(){const st=history.state,h=decodeURIComponent(location.hash.slice(1));
+function route(){const st=history.state,h=decodeURIComponent(location.hash.slice(1)),isBuild=h==="build";
   if(st&&st.i!=null){if(st.i!==HI)snap();RESTORE=SNAP.get(st.i)||null;HI=st.i}
   else if(VIEWH!=null){snap();dropAfter(HI);HI++;TOP=HI;RESTORE=null}   // no state: a hash typed into the address bar
   const isCard=h.startsWith("card:")&&CI[h.slice(5)]!=null;
-  if(isCard?curC===CI[h.slice(5)]:N[h]?cur===h&&curC==null:atHome()&&VIEWH===""){RESTORE=null;if(!st)history.replaceState({i:HI},"",location.hash);return navUi()}   // already there (popstate and hashchange both fire)
-  ROUTING=true;try{if(isCard){$("#crd").checked=true;optLab();showCard(CI[h.slice(5)])}else if(N[h])show(h);else home()}finally{ROUTING=false}}
+  if(isBuild?BUILD&&VIEWH==="#build":isCard?curC===CI[h.slice(5)]:N[h]?cur===h&&curC==null:atHome()&&VIEWH===""){RESTORE=null;if(!st)history.replaceState({i:HI},"",location.hash);return navUi()}   // already there (popstate and hashchange both fire)
+  ROUTING=true;try{if(isBuild)build();else if(isCard){$("#crd").checked=true;optLab();showCard(CI[h.slice(5)])}else if(N[h])show(h);else home()}finally{ROUTING=false}}
 function preview(c,e){const m=CARDS&&CARDS[c];if(!m||!m[4]||!e||TOUCH())return;   // no hover on touch screens: the card view shows the image
   if(pv.dataset.c!=c){pv.src=m[4];pv.dataset.c=c}pv.style.display="block";
   const x=e.clientX,y=e.clientY;pv.style.left=(x+274>innerWidth?x-266:x+16)+"px";pv.style.top=Math.max(8,Math.min(y-170,innerHeight-360))+"px"}
-["mouseover","mousemove"].forEach(ev=>$("#side").addEventListener(ev,e=>{const r=e.target.closest(".card[data-c]");r?preview(+r.dataset.c,e):unpv()}));
+["mouseover","mousemove"].forEach(ev=>$("#side").addEventListener(ev,e=>{const r=e.target.closest(".card[data-c],.drow[data-c]");r?preview(+r.dataset.c,e):unpv()}));
 $("#side").addEventListener("mouseleave",unpv);
 // synergy edges that hold for card c: every edge with an endpoint among its direct tags or their ancestors (edges hold for all
 // descendants). side = the endpoint(s) in the card's hierarchy; inh = reached only through an ancestor; from = the direct tags it comes through.
@@ -475,7 +644,7 @@ function synRow(s){const c=relColor(s.rel),side=new Set(s.side);
   return`<div class="se" style="border-left-color:${c}">${tl(s.src,side.has(s.src))} <span style="color:${c}">${esc(s.rel)}</span> ${tl(s.dst,side.has(s.dst))}${s.inh&&s.from.length?` <span class="dim">· via ${s.from.map(d=>tl(d)).join(", ")}</span>`:""}</div>`}
 // card view: the card as the minimal element, with the full up-closure of its tags
 function showCard(c){
-  setHome(false);curC=c;unpv();nav("#card:"+TG.cards[c]);
+  setHome(false);curC=c;unpv();nav("#card:"+TG.cards[c]);setBuild(false);
   const inc=$("#cyc").checked,els=[],seen=new Set(),m=CARDS&&CARDS[c],ok=t=>inc||!isCycle(t),q=[];
   els.push(cardEl(c,"focus"));
   const add=(t,cls)=>{if(seen.has(t))return false;seen.add(t);els.push({data:{id:t,label:N[t].label},classes:cls});return true};
