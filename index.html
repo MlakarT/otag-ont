@@ -50,15 +50,14 @@ body.landing #side,body.landing #sidebtn,body.landing .brk,body.landing #homebtn
 #lsearch{display:flex;justify-content:center}#landing #qw{width:min(580px,100%)}#landing #q{width:100%;font-size:17px;padding:12px 16px;border-radius:10px}
 #landing #sug{top:100%;margin-top:4px;width:100%;max-height:50vh;text-align:left;z-index:6}
 .lor{margin:30px 0 12px;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-#lpicks{display:grid;grid-template-columns:1fr 1fr 230px;gap:12px;text-align:left;align-items:start}
+#lpicks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:left;align-items:start}
 .pick{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:7px}.pick:hover{border-color:var(--tag)}
 .pick .pn{font:600 16px "IBM Plex Mono",ui-monospace,monospace;color:var(--tag)}.pick.pc .pn{font:600 15px inherit;color:var(--ink)}.pick.pc:hover{border-color:var(--card)}
 .pick p{margin:0;font-size:13px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.pick small{color:var(--dim)}
-.pick img.full{width:100%;border-radius:9px;display:block}
 .lstats{color:var(--dim);font-size:12px;margin-top:8px}
 #buildbtn{font:600 15px "IBM Plex Sans","Segoe UI",system-ui,sans-serif;padding:12px 24px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--sel);cursor:pointer}#buildbtn:hover{background:var(--line)}
 #buildnote{margin-top:10px;font-size:13px}
-@media(max-width:760px){#landing{padding:64px 14px 110px}#landing .ltitle{font-size:28px;margin-top:2vh}#lpicks{grid-template-columns:1fr 1fr}.pick.pc{grid-column:1/-1;flex-direction:row;align-items:center}.pick.pc img.full{width:120px;flex:none}
+@media(max-width:760px){#landing{padding:64px 14px 110px}#landing .ltitle{font-size:28px;margin-top:2vh}#lpicks{grid-template-columns:1fr 1fr}.pick.pc{grid-column:1/-1}
  body.landing #foot{display:block;bottom:calc(8px + env(safe-area-inset-bottom))}}
 #foot{position:absolute;left:10px;bottom:8px;right:10px;z-index:5;font-size:11px;color:var(--dim);pointer-events:none}#foot a,#foot span{pointer-events:auto;color:var(--dim)}#foot a:hover{color:var(--ink)}.pip{height:14px;width:14px;vertical-align:-2px;margin-left:1px}h1 .pip{height:17px;width:17px;vertical-align:-1px}.tl{cursor:pointer}.tl:hover{color:var(--tag);text-decoration:underline}.vs{color:var(--sel)}.se{border-left:3px solid var(--line);padding-left:7px;margin:3px 0}.legend{margin-top:16px;color:var(--dim);font-size:12px}
 </style></head><body>
@@ -272,7 +271,7 @@ function renderHome(){
   $("#lstats").textContent=`${Object.keys(N).length.toLocaleString()} tags · ${TG.cards.length.toLocaleString()} cards · ${SYN.length.toLocaleString()} synergy edges`+(SITE&&SITE.dump?` · card data ${SITE.dump}`:"");
   const tags=PICKS.tags.filter(id=>N[id]).map(id=>{const n=N[id];return`<div class="pick" data-t="${esc(id)}"><span class="pn">${esc(n.label)}</span><p>${esc(n.desc)||'<span class="dim">no description</span>'}</p><small>tag · ${(n.nc||0).toLocaleString()} cards · ${synFor(id).length} synergy edges</small></div>`});
   let card="";if(CARDS){const e=Object.entries(CARDS).find(([,m])=>m[0]===PICKS.card);
-    if(e){const [c,m]=e;card=`<div class="pick pc" data-c="${c}">${m[4]?`<img class="full" src="${esc(m[4])}" alt="${esc(m[0])}">`:""}<div><span class="pn">${esc(m[0])}</span> ${pips(m[2])}<br><small>card · ${esc(m[1])}</small></div></div>`}}
+    if(e){const [c,m]=e;card=`<div class="pick pc" data-c="${c}"><span><span class="pn">${esc(m[0])}</span> ${pips(m[2])}</span><p style="white-space:pre-line">${esc(m[3])}</p><small>card · ${esc(m[1])}</small></div>`}}
   $("#lpicks").innerHTML=tags.join("")+card;
   $("#lpicks").querySelectorAll(".pick").forEach(d=>d.onclick=()=>d.dataset.c!=null?showCard(+d.dataset.c):show(d.dataset.t))}
 function hideUi(){const u=$("#unhide");u.style.display=HID.size?"":"none";u.textContent=`show ${HID.size} hidden`}
