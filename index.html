@@ -39,7 +39,7 @@ h3{margin:14px 0 4px;font-size:13px;color:var(--dim);font-weight:600}
  <div class="col"><div class="hd">edge types</div>
   <label title="edges that hold for almost every card (e.g. mana): they can drown the graph"><input type="checkbox" id="ubi" checked> ubiquitous</label><div class="sep"></div><div id="relf"></div><div class="acts" id="relacts"></div></div>
 </div></span>
-<button type="button" class="tb" id="fitbtn" title="fit the whole graph (F)">⤢ fit</button><button type="button" class="tb" id="ctrbtn" title="back to the focus at readable zoom (C)">⌖ focus</button>
+<button type="button" class="tb" id="fitbtn" title="fit the whole graph (F)">⤢ fit</button><button type="button" class="tb" id="ctrbtn" title="back to the focus at readable zoom (C)">⌖ focus</button><button type="button" class="tb" id="rstbtn" title="lay this view out again; hidden tags stay hidden (R)">↺ reset</button>
 <label id="unhide" style="display:none;cursor:pointer;text-decoration:underline"></label></div><div id="foot"></div></main>
 <aside id="side"><p class="dim">Pick a tag to see its neighbourhood.</p></aside>
 <img id="pv" alt=""><script src="vendor/cytoscape.min.js"></script><script src="vendor/dagre.min.js"></script><script src="vendor/cytoscape-dagre.js"></script>
@@ -101,14 +101,16 @@ async function j(u,opt,must){try{const r=await fetch(u,{cache:"no-store"});if(r.
     if(e.key==="Escape"){cy.$(":selected").unselect();$("#opt").classList.remove("open")}
     else if((e.key==="f"||e.key==="F")&&!(e.metaKey||e.ctrlKey||e.altKey))cy.fit(undefined,40);
     else if((e.key==="c"||e.key==="C")&&!(e.metaKey||e.ctrlKey||e.altKey))frame(focusId(),true);
+    else if((e.key==="r"||e.key==="R")&&!(e.metaKey||e.ctrlKey||e.altKey))doLayout(focusId());
     else if(e.key==="Delete"||e.key==="Backspace"){
-      const sel=cy.$("node:selected").filter(n=>n.id()!==cur&&N[n.id()]);
+      const sel=cy.$("node:selected").filter(n=>n.id()!==focusId()&&N[n.id()]);
       if(!sel.length)return;e.preventDefault();
       sel.forEach(n=>HID.add(n.id()));sel.remove();hideUi();
     }});
   $("#unhide").onclick=()=>{HID.clear();hideUi();redraw()};
   ["mouseover","mousemove"].forEach(ev=>cy.on(ev,"node.card",e=>preview(e.target.data("card"),e.originalEvent)));cy.on("mouseout","node.card",()=>unpv());
   viewUi();optLab();$("#fitbtn").onclick=()=>cy.fit(undefined,40);$("#ctrbtn").onclick=()=>frame(focusId(),true);
+  $("#rstbtn").onclick=()=>doLayout(focusId());addEventListener("pagehide",snap);
   $("#back").onclick=()=>history.back();$("#fwd").onclick=()=>history.forward();
   route();addEventListener("popstate",route);addEventListener("hashchange",route);
 })();
@@ -177,7 +179,9 @@ function force(){cy.layout(DAG).run();
 function doLayout(F){
   try{({lanes:()=>lanes(F),wrap:()=>{cy.layout(DAG).run();wrapRows(cy.nodes(),wrapW())},rings:()=>rings(F),force,tree:()=>cy.layout(DAG).run()}[LAY])()}
   catch(err){console.warn(`layout "${LAY}" failed; drawn as a tree instead`,err);cy.layout(DAG).run()}
-  frame(F)}
+  frame(F);
+  if(restoring()){const R=RESTORE;cy.nodes().forEach(n=>{const p=R.pos[n.id()];if(p)n.position({x:p[0],y:p[1]})});cy.zoom(R.z);cy.pan(R.p)}
+  RESTORE=null}
 // start view: "fit" fits everything; "centre" shows the whole graph if it fits at a readable zoom, else the focus at that zoom.
 // force=true (⌖ button, C key) always goes to the focus.
 function frame(F,force){if(!cy||!cy.nodes().length)return;const f=cy.$id(F);
@@ -218,7 +222,7 @@ function show(id){
       else N[x].parents.slice(0,2).forEach(p=>{add(p);edge(p,x,"")}); // otherwise show its own parents for context
     }
   }
-  if(hidFor!==id){HID.clear();hidFor=id;hideUi()}
+  if(restoring()){HID=new Set(RESTORE.hid);hidFor=id;hideUi()}else if(hidFor!==id){HID.clear();hidFor=id;hideUi()}
   const vis=els.filter(x=>x.data.source?!(HID.has(x.data.source)||HID.has(x.data.target)):!HID.has(x.data.id));
   cy.elements().remove();cy.add(vis);
   doLayout(id);
@@ -338,15 +342,28 @@ const redraw=()=>{
 // ---- history: every new focus (tag or card) is a browser history entry, so ‹ ›, the browser's buttons, mouse back/forward
 // buttons, Alt/⌘+arrows and swipes all walk the trail. state.i = position in this tab's trail; TOP = the furthest entry.
 // Redraws of the same focus (toggles, layout, include descendants) replace the entry instead of adding one.
-let ROUTING=false,HI=0,TOP=0;try{TOP=+sessionStorage.getItem("otag-top")||0}catch(e){}
+// Snapshots: leaving an entry stores the view as the user left it (node positions, zoom, pan, hidden tags) under its position
+// in the trail; back/forward (and a reload) put it back. A normal click on a tag or card always lays out fresh.
+// Kept in memory and sessionStorage (this tab only, survives a reload); the 60 most recent entries.
+let ROUTING=false,HI=0,TOP=0,VIEWH=null,RESTORE=null;const SNAP=new Map();
+try{TOP=+sessionStorage.getItem("otag-top")||0;for(const [k,v] of JSON.parse(sessionStorage.getItem("otag-snap")||"[]"))SNAP.set(k,v)}catch(e){}
+const restoring=()=>!!RESTORE&&RESTORE.h===VIEWH;
+function snap(){if(!cy||VIEWH==null||!cy.nodes().length)return;const pos={};
+  cy.nodes().forEach(n=>{const p=n.position();pos[n.id()]=[Math.round(p.x),Math.round(p.y)]});
+  SNAP.set(HI,{h:VIEWH,pos,z:cy.zoom(),p:cy.pan(),hid:[...HID]});
+  for(const k of [...SNAP.keys()].sort((a,b)=>a-b).slice(0,Math.max(0,SNAP.size-60)))SNAP.delete(k);
+  try{sessionStorage.setItem("otag-snap",JSON.stringify([...SNAP]))}catch(e){}}
+const dropAfter=i=>{for(const k of [...SNAP.keys()])if(k>i)SNAP.delete(k)};   // entries past i are gone from the browser's trail
 function nav(h){
-  if(ROUTING||location.hash===h)history.replaceState({i:HI},"",h);else{HI++;TOP=HI;history.pushState({i:HI},"",h)}
+  if(ROUTING||location.hash===h)history.replaceState({i:HI},"",h);else{snap();dropAfter(HI);HI++;TOP=HI;history.pushState({i:HI},"",h)}
+  VIEWH=h;
   try{sessionStorage.setItem("otag-top",TOP)}catch(e){}navUi()}
 function navUi(){$("#back").disabled=HI<=0;$("#fwd").disabled=HI>=TOP}
 function route(){const st=history.state,h=decodeURIComponent(location.hash.slice(1));
-  if(st&&st.i!=null)HI=st.i;else if(cur!=null||curC!=null){HI++;TOP=HI}   // no state: a hash typed into the address bar
+  if(st&&st.i!=null){if(st.i!==HI)snap();RESTORE=SNAP.get(st.i)||null;HI=st.i}
+  else if(cur!=null||curC!=null){snap();dropAfter(HI);HI++;TOP=HI;RESTORE=null}   // no state: a hash typed into the address bar
   const isCard=h.startsWith("card:")&&CI[h.slice(5)]!=null;
-  if(isCard?curC===CI[h.slice(5)]:(N[h]&&cur===h&&curC==null)){if(!st)history.replaceState({i:HI},"",location.hash);return navUi()}   // already there (popstate and hashchange both fire)
+  if(isCard?curC===CI[h.slice(5)]:(N[h]&&cur===h&&curC==null)){RESTORE=null;if(!st)history.replaceState({i:HI},"",location.hash);return navUi()}   // already there (popstate and hashchange both fire)
   ROUTING=true;try{if(isCard){$("#crd").checked=true;optLab();showCard(CI[h.slice(5)])}else show(N[h]?h:N["sacrifice-outlet"]?"sacrifice-outlet":Object.keys(N)[0])}finally{ROUTING=false}}
 function preview(c,e){const m=CARDS&&CARDS[c];if(!m||!m[4]||!e)return;
   if(pv.dataset.c!=c){pv.src=m[4];pv.dataset.c=c}pv.style.display="block";
@@ -381,8 +398,9 @@ function showCard(c){
   for(const s of syn){if(drawn>=MAXSYN)break;drawn++;
     for(const x of [s.src,s.dst])add(x,"far");
     els.push({data:{id:"syn:"+s.src+"|"+s.rel+"|"+s.dst,source:s.src,target:s.dst,rel:s.rel},classes:"synergy rel-"+s.rel.replace(/[^\w-]/g,"")+(s.inh?" syninh":"")})}
-  cy.elements().remove();cy.add(els);
-  doLayout("card:"+c);
+  const key="card:"+c;if(restoring()){HID=new Set(RESTORE.hid);hidFor=key;hideUi()}else if(hidFor!==key){HID.clear();hidFor=key;hideUi()}
+  cy.elements().remove();cy.add(els.filter(x=>x.data.source?!(HID.has(x.data.source)||HID.has(x.data.target)):!HID.has(x.data.id)));
+  doLayout(key);
   $("#side").innerHTML=`<h1>${esc(cname(c))} ${pips(m&&m[2])}</h1><div class="dim">${m?esc(m[1]):""}</div>
   <a class="dim" href="${esc(sfu(c))}" target="_blank" rel="noopener">open on Scryfall</a>
   ${m&&m[4]?`<img src="${esc(m[4])}" alt="" style="width:100%;max-width:300px;border-radius:10px;margin:10px 0;display:block">`:""}
