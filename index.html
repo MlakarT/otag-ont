@@ -31,7 +31,8 @@ body.build{grid-template-columns:1fr 340px}body.build.detailopen{grid-template-c
 .dhead{display:flex;justify-content:flex-end;gap:6px;position:sticky;top:0;z-index:2}#ddeck{display:none;margin-right:auto}
 .dbtns{display:flex;gap:6px;margin:10px 0 6px}.dbtns button,#imp button{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:6px 12px;cursor:pointer}.dbtns button:hover,#imp button:hover{border-color:var(--tag)}#imp button.pri{border-color:var(--sel)}
 .drow{display:grid;grid-template-columns:24px 1fr auto;gap:6px;align-items:center;padding:3px 4px;border-radius:4px;cursor:pointer}.drow:hover{background:var(--line)}.drow.on{background:var(--line);box-shadow:inset 3px 0 var(--sel)}.drow.off .dn{color:var(--dim)}
-.drow{grid-template-columns:24px 1fr auto auto}.dpm{visibility:hidden;white-space:nowrap}.drow:hover .dpm{visibility:visible}
+.drow{grid-template-columns:24px 1fr auto auto auto}.dl{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;text-align:right;min-width:1.2em}
+.dsort{font-size:12px;color:var(--dim);margin:2px 0 4px}.dsort a{cursor:pointer;margin-left:6px}.dsort a.on{color:var(--ink);font-weight:600;text-decoration:none}.dsort a:not(.on){text-decoration:underline}.dpm{visibility:hidden;white-space:nowrap}.drow:hover .dpm{visibility:visible}
 .dpm button{background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--ink);font-size:12px;line-height:1;font-family:inherit;width:20px;height:20px;padding:0;margin-left:2px;cursor:pointer}.dpm button:hover{border-color:var(--tag)}
 @media(hover:none){.dpm{visibility:visible}.dpm button{width:28px;height:26px}}
 .drow.flash{animation:flash 1.4s ease}@keyframes flash{0%,40%{background:color-mix(in srgb,var(--sel) 35%,transparent)}100%{background:transparent}}
@@ -321,10 +322,11 @@ function renderHome(){
 // companion are listed but not drawn). An edge a -> b for each synergy edge src -> dst with src among a's tags or their ancestors
 // and dst among b's (edges hold for all descendants), a != b. One drawn edge per card pair and relation; w = how many tag edges
 // support it. Symmetric relations are drawn once per pair. The deck is kept by card name in localStorage ("otag-deck").
-const BLAYS={force:"clusters (force)",columns:"columns by type"},MAXBE=1500,BPOS=new Map();
+const BLAYS={force:"clusters (force)",columns:"columns by type",links:"columns by links"},MAXBE=1500,BPOS=new Map();
+let DEG=new Map(),BSORT="name";   // DEG: card -> synergy links drawn for it (in and out together); BSORT: deck list order within a group
 let BUILD=false,BSEL=null,BE={list:[],cut:0},BLAY="force",DECK={rows:[],miss:[]},DECKLOADED=false,NI=null,IMPOK=false,HOV=null,FLASH=null;
 const SHOWSEC={side:false,maybe:false};   // sideboard / maybeboard drawn in the graph too (ticks in the deck list)
-try{const l=localStorage.getItem("otag-blayout");if(BLAYS[l])BLAY=l;Object.assign(SHOWSEC,JSON.parse(localStorage.getItem("otag-bsec")||"{}"))}catch(e){}
+try{const l=localStorage.getItem("otag-blayout");if(BLAYS[l])BLAY=l;if(localStorage.getItem("otag-bsort")==="links")BSORT="links";Object.assign(SHOWSEC,JSON.parse(localStorage.getItem("otag-bsec")||"{}"))}catch(e){}
 const CATS=["Creature","Planeswalker","Battle","Instant","Sorcery","Artifact","Enchantment","Land","Other"],
   CATN={Creature:"Creatures",Planeswalker:"Planeswalkers",Battle:"Battles",Instant:"Instants",Sorcery:"Sorceries",Artifact:"Artifacts",Enchantment:"Enchantments",Land:"Lands",Other:"Other"},
   SECS={commander:"commander",commanders:"commander",companion:"companion",deck:"main",main:"main",mainboard:"main","main deck":"main",sideboard:"side",side:"side",maybeboard:"maybe",maybe:"maybe",considering:"maybe"},
@@ -396,6 +398,7 @@ const bRemember=()=>cy.nodes(".deck").forEach(n=>{const p=n.position();BPOS.set(
 function drawBuild(relayout){if(!cy)return;bRemember();
   const cs=graphCards(),ok=t=>$("#cyc").checked||!isCycle(t);
   BE=$("#syn").checked?deckEdges(cs,ok):{list:[],cut:0};
+  DEG=new Map(cs.map(c=>[c,0]));for(const e of BE.list){DEG.set(e.a,(DEG.get(e.a)||0)+1);DEG.set(e.b,(DEG.get(e.b)||0)+1)}
   const els=cs.map(c=>cardEl(c,isMainC(c)?"deck":"deck sb"));
   for(const e of BE.list)els.push({data:{id:"be:"+e.a+"|"+e.rel+"|"+e.b,source:"card:"+e.a,target:"card:"+e.b,rel:e.rel,w:Math.min(e.via.length,6)},classes:"bedge rel-"+e.rel.replace(/[^\w-]/g,"")});
   if(restoring()){HID=new Set(RESTORE.hid);hidFor="#build";hideUi()}else if(hidFor!=="#build"){HID.clear();hidFor="#build";hideUi()}
@@ -404,11 +407,11 @@ function drawBuild(relayout){if(!cy)return;bRemember();
   const ns=cy.nodes(".deck"),have=ns.filter(n=>BPOS.has(n.id()));
   if(relayout||restoring()||!have.length)buildLayout();
   else{have.forEach(n=>n.position(BPOS.get(n.id())));const fresh=ns.not(have);
-    if(fresh.length&&BLAY==="columns")bColumns();else if(fresh.length)placeNew(fresh,have);
-    if(BLAY==="columns")colHeads();bRemember()}
+    if(BLAY==="links"||fresh.length&&BLAY==="columns")bColumns();else if(fresh.length)placeNew(fresh,have);
+    if(BLAY!=="force")colHeads();bRemember()}
   renderDeck();bpick(BSEL!=null&&DECK.rows.some(r=>r.c===BSEL)?BSEL:null)}
 function buildLayout(){if(!BUILD)return;cy.remove(".colhd");const ns=cy.nodes(".deck");if(!ns.length){RESTORE=null;return}
-  try{BLAY==="columns"?bColumns():bForce()}catch(err){console.warn("builder layout failed; grid instead",err);ns.layout({name:"grid",animate:false}).run()}
+  try{BLAY==="force"?bForce():bColumns()}catch(err){console.warn("builder layout failed; grid instead",err);ns.layout({name:"grid",animate:false}).run()}
   cy.fit(undefined,40);if(cy.zoom()>1.2){cy.zoom(1.2);cy.center()}
   applyRestore();bRemember()}
 const byCat=ns=>ns.sort((a,b)=>CATS.indexOf(cat(a.data("card")))-CATS.indexOf(cat(b.data("card")))||cname(a.data("card")).localeCompare(cname(b.data("card"))));
@@ -418,16 +421,19 @@ function placeNew(fresh,have){const bb=have.boundingBox();let x=bb.x1;
   fresh.forEach(n=>{const nb=n.neighborhood(".deck").filter(m=>have.has(m));
     if(nb.length){const p=nb.toArray().reduce((a,m)=>({x:a.x+m.position("x")/nb.length,y:a.y+m.position("y")/nb.length}),{x:0,y:0});n.position({x:p.x+(Math.random()-.5)*80,y:p.y+70})}
     else{n.position({x:x+n.outerWidth()/2,y:bb.y2+70});x+=n.outerWidth()+16}})}
+// column key of a card: its type (columns by type) or its number of links (columns by links, most-linked on the left)
+const colKey=c=>BLAY==="links"?DEG.get(c)||0:colOf(c),colLabel=k=>BLAY==="links"?`${k} link${k===1?"":"s"}`:CATN[k]||k;
+function colOrder(){if(BLAY!=="links")return COLS;return [...new Set(cy.nodes(".deck").map(n=>colKey(n.data("card"))))].sort((a,b)=>b-a)}
 function colHeads(){cy.remove(".colhd");const g=new Map();
-  cy.nodes(".deck").forEach(n=>{const k=colOf(n.data("card"));if(!g.has(k))g.set(k,[]);g.get(k).push(n)});
-  for(const [k,ns] of g){const h=cy.add({data:{id:"hd:"+k,label:CATN[k]||k},classes:"colhd",selectable:false,grabbable:false});
+  cy.nodes(".deck").forEach(n=>{const k=colKey(n.data("card"));if(!g.has(k))g.set(k,[]);g.get(k).push(n)});
+  for(const [k,ns] of g){const h=cy.add({data:{id:"hd:"+k,label:colLabel(k)},classes:"colhd",selectable:false,grabbable:false});
     const x1=Math.min(...ns.map(n=>n.boundingBox().x1)),y1=Math.min(...ns.map(n=>n.boundingBox().y1));h.position({x:x1+h.outerWidth()/2,y:y1-24})}}
 function bForce(){const all=cy.nodes(".deck"),con=all.filter(n=>n.degree(false)>0),iso=all.not(con);let bb={x1:0,y2:-70,w:0};
   if(con.length){con.union(con.connectedEdges()).layout({name:"cose",animate:false,randomize:true,fit:false,nodeDimensionsIncludeLabels:true,idealEdgeLength:()=>120,edgeElasticity:()=>100,nodeRepulsion:()=>16000,nodeOverlap:30,gravity:.8,numIter:1200,componentSpacing:70}).run();bb=con.boundingBox()}
   placeGrid(byCat(iso.toArray()),con.length?bb.x1:0,bb.y2+70,Math.max(bb.w,900))}   // cards with no synergy in this deck: a block underneath
-function bColumns(){let x=0;
-  for(const k of COLS){const col=byCat(cy.nodes(".deck").filter(n=>colOf(n.data("card"))===k).toArray());if(!col.length)continue;
-    const w=Math.max(...col.map(n=>n.outerWidth()));col.forEach((n,i)=>n.position({x:x+n.outerWidth()/2,y:i*46}));x+=w+(k==="Land"||k==="Other"?110:70)}
+function bColumns(){let x=0;   // inside a column: by type, then name (byCat)
+  for(const k of colOrder()){const col=byCat(cy.nodes(".deck").filter(n=>colKey(n.data("card"))===k).toArray());if(!col.length)continue;
+    const w=Math.max(...col.map(n=>n.outerWidth()));col.forEach((n,i)=>n.position({x:x+n.outerWidth()/2,y:i*46}));x+=w+(BLAY==="columns"&&(k==="Land"||k==="Other")?110:70)}
   colHeads()}
 // pick a card (graph tap, list click): highlight it and its partners, open the detail panel; null closes it
 function bpick(c,center){BSEL=c;if(!cy)return;cy.elements().removeClass("faded");const b=document.body,was=b.classList.contains("detailopen");
@@ -440,11 +446,14 @@ const markRows=()=>document.querySelectorAll("#sidebody .drow").forEach(r=>r.cla
 function renderDeck(){if(!BUILD)return;const rows=DECK.rows,drawn=new Set(graphCards());
   const n=s=>rows.filter(r=>r.s===s).reduce((a,r)=>a+r.q,0),main=n("commander")+n("main"),hidN=[...HID].filter(x=>x.startsWith("card:")).length;
   let h=`<h1>deck</h1><div class="dim">${main} cards${n("side")?` · sideboard ${n("side")}`:""}${n("maybe")?` · maybeboard ${n("maybe")}`:""} · ${BE.list.length} synergy links${BE.cut?` (${BE.cut} more not drawn: turn off ubiquitous or some edge types)`:""}${hidN?` · ${hidN} hidden`:""}</div>
-  <div class="dbtns"><button type="button" id="dimp">import list</button>${rows.length?'<button type="button" id="dclr">clear</button>':""}</div>`;
+  <div class="dbtns"><button type="button" id="dimp">import list</button>${rows.length?'<button type="button" id="dclr">clear</button>':""}</div>
+  ${rows.length?`<div class="dsort">sort within groups:<a data-sort="name" class="${BSORT==="name"?"on":""}">name</a><a data-sort="links" class="${BSORT==="links"?"on":""}">links</a></div>`:""}`;
+  // by links: most-linked first (cards not in the graph count as 0), ties by name
+  const byList=(a,b)=>(BSORT==="links"?(DEG.get(b.c)||0)-(DEG.get(a.c)||0):0)||cname(a.c).localeCompare(cname(b.c));
   if(DECK.miss.length)h+=`<div class="warn"><b>${DECK.miss.length} line${DECK.miss.length>1?"s":""} not found</b> in the card data, left out:<ul>${DECK.miss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><a id="dmissx">dismiss</a></div>`;
   if(!rows.length)h+='<p class="dim">No deck yet. Import a decklist, or search for a card above and press Enter to add it.</p>';
-  const ds=drawnSecs(),row=r=>`<div class="drow${ds.has(r.s)?"":" off"}${r.c===FLASH?" flash":""}" data-c="${r.c}" data-s="${r.s}"><span class="dq">${r.q}</span><span class="dn">${esc(cname(r.c))}</span><span class="dp">${pips(frontCost(r.c))}</span><span class="dpm"><button type="button" data-d="-1" title="remove one (⌥2)">−</button><button type="button" data-d="1" title="add one (⌥1)">+</button></span></div>`,
-    grp=(t,rs,sec)=>`<h3>${esc(t)} (${rs.reduce((a,r)=>a+r.q,0)})${sec?` <label class="tick" title="draw these cards in the graph too"><input type="checkbox" data-sec="${sec}" ${SHOWSEC[sec]?"checked":""}> show in graph</label>`:""}</h3>`+rs.sort((a,b)=>cname(a.c).localeCompare(cname(b.c))).map(row).join("");
+  const ds=drawnSecs(),row=r=>`<div class="drow${ds.has(r.s)?"":" off"}${r.c===FLASH?" flash":""}" data-c="${r.c}" data-s="${r.s}"><span class="dq">${r.q}</span><span class="dn">${esc(cname(r.c))}</span><span class="dl" title="synergy links in the graph">${ds.has(r.s)&&DEG.has(r.c)?DEG.get(r.c):""}</span><span class="dp">${pips(frontCost(r.c))}</span><span class="dpm"><button type="button" data-d="-1" title="remove one (⌥2)">−</button><button type="button" data-d="1" title="add one (⌥1)">+</button></span></div>`,
+    grp=(t,rs,sec)=>`<h3>${esc(t)} (${rs.reduce((a,r)=>a+r.q,0)})${sec?` <label class="tick" title="draw these cards in the graph too"><input type="checkbox" data-sec="${sec}" ${SHOWSEC[sec]?"checked":""}> show in graph</label>`:""}</h3>`+rs.sort(byList).map(row).join("");
   for(const s of ["commander","companion","main","side","maybe"]){const rs=rows.filter(r=>r.s===s);if(!rs.length)continue;
     if(s==="main")for(const k of CATS){const g=rs.filter(r=>cat(r.c)===k);if(g.length)h+=grp(CATN[k],g)}else h+=grp(SECN[s],rs,SHOWSEC[s]!=null?s:null)}
   h+=`<div class="legend">${TOUCH()?"tap":"click"} a card (here or in the graph) for its tags and its synergies with the rest of the deck · lines: synergy between two cards (colour = relation, thicker = more tag edges behind it) · dashed: sideboard / maybeboard card · ${TOUCH()?"− / + on a row":"⌥1 / ⌥2 over a row (or − / +)"} add or remove a copy · ${TOUCH()?"“hide” in the bar":"Del/⌫ in the graph"} only hides a card · search a card and press Enter to add it</div>`;
@@ -475,6 +484,7 @@ function builderUi(){
     DECK={rows:P.rows,miss:P.miss};saveDeck();BPOS.clear();HID.clear();BSEL=null;$("#imp").close();drawBuild(true)};
   $("#sidebody").addEventListener("click",e=>{if(!BUILD)return;const b=e.target.closest("[data-d]"),r=e.target.closest(".drow");
     if(b&&r)return adjust(+r.dataset.c,r.dataset.s,+b.dataset.d);if(r)return bpick(+r.dataset.c,true);
+    const so=e.target.closest("[data-sort]");if(so){BSORT=so.dataset.sort;try{localStorage.setItem("otag-bsort",BSORT)}catch(x){}return renderDeck()}
     const id=e.target.id;if(id==="dimp")openImp();
     else if(id==="dmissx"){DECK.miss=[];saveDeck();renderDeck()}
     else if(id==="dclr"){const b=e.target;if(b.dataset.sure){DECK={rows:[],miss:[]};saveDeck();BPOS.clear();HID.clear();BSEL=null;drawBuild(true)}
